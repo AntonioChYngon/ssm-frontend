@@ -26,6 +26,12 @@ const InformesPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [estado, setEstado] = useState<EstadoInforme | null>(null);
+  // Los dashboards enlazan aquí con ?estado=EN_REVISION (u otro): se abre con ese filtro aplicado.
+  useEffect(() => {
+    const deUrl = new URLSearchParams(window.location.search).get("estado");
+    const filtro = FILTROS.find((f) => f.estado !== null && f.estado === deUrl);
+    if (filtro) setEstado(filtro.estado);
+  }, []);
   const [semestre, setSemestre] = useState(TODOS_SEMESTRES);
   const [busqueda, setBusqueda] = useState("");
 
@@ -71,7 +77,7 @@ const InformesPage = () => {
         <div style={{ width: 220 }}><SelectField label="Semestre" options={semestres} value={semestre} onChange={(e) => setSemestre(e.target.value)} /></div>
       </div>
       {/* key: vuelve a montar los chips cuando llegan los conteos (ChipGroup guarda su selección internamente). */}
-      <ChipGroup key={cargando ? "cargando" : "listo"} label="Filtrar por estado" options={opciones} onChange={(o) => setEstado(FILTROS[opciones.indexOf(o)]?.estado ?? null)} />
+      <ChipGroup key={cargando ? "cargando" : `listo-${estado ?? "todos"}`} label="Filtrar por estado" options={opciones} value={opciones[Math.max(0, FILTROS.findIndex((f) => f.estado === estado))]} onChange={(o) => setEstado(FILTROS[opciones.indexOf(o)]?.estado ?? null)} />
       {error && <Alert tipo="error">{error}</Alert>}
       {cargando ? (
         <p className="t-muted">Cargando informes…</p>

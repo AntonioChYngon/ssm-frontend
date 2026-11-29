@@ -25,6 +25,12 @@ const PlanesPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [estado, setEstado] = useState<EstadoPlan | null>(null);
+  // Los dashboards enlazan aquí con ?estado=EN_REVISION (u otro): se abre con ese filtro aplicado.
+  useEffect(() => {
+    const deUrl = new URLSearchParams(window.location.search).get("estado");
+    const filtro = FILTROS.find((f) => f.estado !== null && f.estado === deUrl);
+    if (filtro) setEstado(filtro.estado);
+  }, []);
   const [busqueda, setBusqueda] = useState("");
   const [ciclo, setCiclo] = useState(TODOS_CICLOS);
   const [organismo, setOrganismo] = useState(TODOS_ORGANISMOS);
@@ -66,7 +72,7 @@ const PlanesPage = () => {
         <div style={{ width: 240 }}><SelectField label="Organismo acreditador" options={organismos} value={organismo} onChange={(e) => setOrganismo(e.target.value)} /></div>
       </div>
       {/* key: vuelve a montar los chips cuando llegan los conteos (ChipGroup guarda su selección internamente). */}
-      <ChipGroup key={cargando ? "cargando" : "listo"} label="Filtrar por estado" options={opciones} onChange={(o) => setEstado(FILTROS[opciones.indexOf(o)]?.estado ?? null)} />
+      <ChipGroup key={cargando ? "cargando" : `listo-${estado ?? "todos"}`} label="Filtrar por estado" options={opciones} value={opciones[Math.max(0, FILTROS.findIndex((f) => f.estado === estado))]} onChange={(o) => setEstado(FILTROS[opciones.indexOf(o)]?.estado ?? null)} />
       {error && <Alert tipo="error">{error}</Alert>}
       {cargando ? (
         <p className="t-muted">Cargando planes…</p>

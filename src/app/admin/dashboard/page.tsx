@@ -44,6 +44,15 @@ const DashboardGlobalPage = () => {
     return () => { vigente = false; };
   }, [licenciaturas.listo, licenciaturas.parametro]);
 
+  /** Enlace a una lista conservando las licenciaturas elegidas y, si se indica, filtrada por estado. */
+  const conFiltro = (ruta: string, estado?: string) => {
+    const parametros = new URLSearchParams();
+    if (licenciaturas.parametro) parametros.set("licenciaturas", licenciaturas.parametro);
+    if (estado) parametros.set("estado", estado);
+    const consulta = parametros.toString();
+    return consulta ? `${ruta}?${consulta}` : ruta;
+  };
+
   return (
     <>
       <PageTitle
@@ -56,14 +65,19 @@ const DashboardGlobalPage = () => {
       {datos && (
         <>
           <div className="grid-4">
-            <KpiCard tono="azul" titulo="Planes registrados" valor={String(datos.conPlan)} detalle={`de ${datos.licenciaturas} licenciaturas`} icon="documento" />
-            <KpiCard tono="verde" titulo="Planes validados" valor={String(datos.planesValidados)} detalle={pct(datos.planesValidados, datos.conPlan)} icon="check" />
+            <KpiCard tono="azul" titulo="Planes registrados" valor={String(datos.conPlan)} detalle={`de ${datos.licenciaturas} licenciaturas`} icon="documento"
+              href={conFiltro("/admin/planes")} enlace="Ver planes" />
+            <KpiCard tono="verde" titulo="Planes validados" valor={String(datos.planesValidados)} detalle={pct(datos.planesValidados, datos.conPlan)} icon="check"
+              href={conFiltro("/admin/planes", "APROBADO")} enlace="Ver validados" />
             <KpiCard
               tono="naranja"
               titulo="Por validar"
               valor={String(datos.porValidar.planes + datos.porValidar.informes)}
               detalle={`${datos.porValidar.planes} ${datos.porValidar.planes === 1 ? "plan" : "planes"} y ${datos.porValidar.informes} ${datos.porValidar.informes === 1 ? "informe" : "informes"}`}
               icon="reloj"
+              // Lleva a lo que espera revisión: primero los planes; si solo hay informes, a los informes.
+              href={datos.porValidar.planes === 0 && datos.porValidar.informes > 0 ? conFiltro("/admin/informes", "EN_REVISION") : conFiltro("/admin/planes", "EN_REVISION")}
+              enlace={datos.porValidar.planes === 0 && datos.porValidar.informes > 0 ? "Revisar informes" : "Revisar planes"}
             />
             <KpiCard
               tono="rojo"
@@ -71,6 +85,8 @@ const DashboardGlobalPage = () => {
               valor={String(datos.alertas.vencidas)}
               detalle={`en ${datos.alertas.licenciaturas} ${datos.alertas.licenciaturas === 1 ? "licenciatura" : "licenciaturas"}`}
               icon="alerta"
+              href={conFiltro("/admin/reportes/incumplimiento")}
+              enlace="Ver incumplimiento"
             />
           </div>
           <div className="row row--top row--responsive" style={{ gap: 24 }}>
@@ -99,7 +115,7 @@ const DashboardGlobalPage = () => {
               {datos.vencimientos.length === 0 ? (
                 <EmptyState icon="check" titulo="Sin pendientes" mensaje="No hay fechas vencidas ni rezagos en los planes validados." />
               ) : (
-                <DataTable<AlertaDashboard>
+                <DataTable<DashboardAdmin["vencimientos"][number]>
                   caption="Fechas vencidas y próximas"
                   rowKey={(v) => v.clave}
                   rows={datos.vencimientos}
@@ -109,6 +125,11 @@ const DashboardGlobalPage = () => {
                     { header: "Avance", width: 120, render: (v) => `${v.actual}% de ${v.comprometido}%` },
                     { header: "Fecha", width: 110, render: (v) => fechaLegible(v.fechaHito ?? v.fechaLimite) },
                     { header: "Estado", width: 170, render: (v) => <Badge estado={ETIQUETA[v.tipo].badge}>{ETIQUETA[v.tipo].texto}</Badge> },
+                    {
+                      header: "Acción",
+                      width: 110,
+                      render: (v) => (v.planId ? <LinkButton href={`/admin/planes/${v.planId}`} variant="contorno" icon="ver">Ver plan</LinkButton> : "—"),
+                    },
                   ]}
                 />
               )}

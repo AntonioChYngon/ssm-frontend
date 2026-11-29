@@ -371,7 +371,8 @@ export type CicloAdministracion = {
   fechaEmision: string;
   vigenciaInicio: string;
   vigenciaFin: string;
-  estado: "VIGENTE" | "CERRADO" | "HISTORICO";
+  /** BAJA (D17): dado de baja por la Administración; conserva sus datos y se puede reactivar. */
+  estado: "VIGENTE" | "CERRADO" | "HISTORICO" | "BAJA";
   activo: boolean;
   referenciaConstancia: string | null;
   carpeta: { ruta: string; url: string | null } | null;
@@ -511,7 +512,8 @@ export type DashboardAdmin = {
   porValidar: { planes: number; informes: number };
   alertas: { vencidas: number; licenciaturas: number };
   avance: { licenciatura: string; real: number; esperado: number }[];
-  vencimientos: AlertaDashboard[];
+  /** planId: plan validado de la alerta, para abrirlo desde el dashboard. */
+  vencimientos: (AlertaDashboard & { planId: string | null })[];
 };
 export type MetaProxima = { recomendacion: string; meta: string; fecha: string; esperado: number; actual: number; estado: "CUMPLIDA" | "PENDIENTE" | "VENCIDA" };
 export type DashboardLicenciatura = {
