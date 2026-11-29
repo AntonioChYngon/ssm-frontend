@@ -7,7 +7,7 @@ import { PublicFooter, SplitLayout } from "@/components/layout/PublicLayout";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Display";
 import { Checkbox, TextField } from "@/components/ui/Field";
-import { ApiError, MENSAJE_DOMINIO, esCorreoInstitucional, guardarSesion, login, rutaTrasLogin, tomarDestinoTrasLogin, usaMocks } from "@/lib/api";
+import { ApiError, MENSAJE_DOMINIO, TEXTO_DOMINIOS, esCorreoInstitucional, guardarSesion, login, rutaTrasLogin, tomarDestinoTrasLogin, usaMocks } from "@/lib/api";
 
 const LoginPage = () => {
   const router = useRouter();
@@ -45,7 +45,7 @@ const LoginPage = () => {
         <h1 className="t-h1">Iniciar sesión</h1>
         <p className="t-muted" style={{ margin: "6px 0 0" }}>Usa tu cuenta institucional de la UNAM.</p>
       </div>
-      <Alert tipo="info">Solo se aceptan correos @acatlan.unam.mx o @pcpuma.acatlan.unam.mx.</Alert>
+      <Alert tipo="info">Solo se aceptan correos {TEXTO_DOMINIOS}.</Alert>
       {errorGeneral && <Alert tipo="error">{errorGeneral}</Alert>}
       <form className="stack" style={{ gap: 20 }} onSubmit={iniciarSesion} noValidate>
         <TextField label="Correo institucional" icon="correo" type="email" autoComplete="username" placeholder="nombre@acatlan.unam.mx" value={correo} onChange={(e) => setCorreo(e.target.value)} error={errorCorreo} required />
