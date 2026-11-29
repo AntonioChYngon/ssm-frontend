@@ -47,9 +47,15 @@ import type {
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 const USE_MOCKS = (process.env.NEXT_PUBLIC_USE_MOCKS ?? "true") === "true";
 
-// Mismos dominios que el CHECK de la tabla usuario y DOMINIOS_PERMITIDOS del backend.
-export const DOMINIOS_PERMITIDOS = ["acatlan.unam.mx", "pcpuma.acatlan.unam.mx"] as const;
-export const MENSAJE_DOMINIO = "Usa tu correo institucional @acatlan.unam.mx o @pcpuma.acatlan.unam.mx.";
+// Mismos dominios que el CHECK de la tabla usuario y DOMINIOS_PERMITIDOS del backend. Solo para una base de pruebas
+// se pueden agregar otros con NEXT_PUBLIC_DOMINIOS_PERMITIDOS (separados por comas); el backend decide al final.
+const DOMINIOS_INSTITUCIONALES = ["acatlan.unam.mx", "pcpuma.acatlan.unam.mx"];
+export const DOMINIOS_PERMITIDOS: readonly string[] = (process.env.NEXT_PUBLIC_DOMINIOS_PERMITIDOS || DOMINIOS_INSTITUCIONALES.join(","))
+  .split(",")
+  .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+  .filter(Boolean);
+export const TEXTO_DOMINIOS = DOMINIOS_PERMITIDOS.map((d) => `@${d}`).join(" o ");
+export const MENSAJE_DOMINIO = `Usa tu correo institucional ${TEXTO_DOMINIOS}.`;
 
 export const esCorreoInstitucional = (correo: string) => {
   const dominio = correo.trim().toLowerCase().split("@")[1] ?? "";
