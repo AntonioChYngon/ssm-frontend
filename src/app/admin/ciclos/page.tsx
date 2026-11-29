@@ -3,13 +3,16 @@
 // HU-18 · Ciclos de acreditación (Administrador). Cada licenciatura tiene su ciclo, con su organismo o IEVA y una
 // vigencia de hasta 5 años. Al iniciarlo se crea su carpeta /Evidencias/[Licenciatura]/[20XX-20XX]/.
 // Solo puede haber un ciclo activo por licenciatura; al terminar su vigencia se bloquea la captura de la coordinación.
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+// D17: corregir un ciclo (aunque ya tenga plan) o darlo de baja pide otra vez la contraseña; la baja es lógica y se
+// puede reactivar.
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { ConfirmarConContrasena } from "@/components/ciclos/ConfirmarConContrasena";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Alert, Badge, Card, DataTable, EmptyState, PageTitle } from "@/components/ui/Display";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { ChipGroup } from "@/components/ui/Interactive";
 import { SelectorLicenciaturas, useLicenciaturasEnUrl } from "@/components/filtros/SelectorLicenciaturas";
-import { ApiError, actualizarCiclo, crearCarpetaCiclo, crearCiclo, listarCiclos, obtenerCatalogos } from "@/lib/api";
+import { ApiError, actualizarCiclo, crearCarpetaCiclo, crearCiclo, darDeBajaCiclo, listarCiclos, obtenerCatalogos, reactivarCiclo } from "@/lib/api";
 import { ESTADO_PLAN_BADGE, type Catalogos, type CicloAdministracion, type CicloPayload, type EstadoBadge } from "@/lib/types";
 
 const ELIGE = "Selecciona una opción";
@@ -42,17 +45,25 @@ const fechaCorta = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7
 const nombrePorDefecto = (f: Form) => (f.vigenciaInicio && f.vigenciaFin ? `${f.vigenciaInicio.slice(0, 4)}-${f.vigenciaFin.slice(0, 4)}` : "AAAA-AAAA");
 
 const estadoCiclo = (c: CicloAdministracion): { badge: EstadoBadge; texto: string } => {
+  if (c.estado === "BAJA") return { badge: "Devuelto", texto: "Dado de baja" };
   if (c.activo) return { badge: "Validado", texto: "Activo" };
   if (c.estado === "VIGENTE") return { badge: "Vencido", texto: "Vigencia terminada" };
   return { badge: "Borrador", texto: "Histórico" };
 };
 
 const FILTROS: Record<string, (c: CicloAdministracion) => boolean> = {
-  Todos: () => true,
+  Todos: (c) => c.estado !== "BAJA",
   Activos: (c) => c.activo,
   "Vigencia terminada": (c) => !c.activo && c.estado === "VIGENTE",
-  Históricos: (c) => c.estado !== "VIGENTE",
+  Históricos: (c) => c.estado === "HISTORICO" || c.estado === "CERRADO",
+  "Dados de baja": (c) => c.estado === "BAJA",
 };
+
+/** Lo que ya capturó la coordinación en el ciclo, para advertir antes de corregir o dar de baja. */
+const capturado = (c: CicloAdministracion) =>
+  c.plan ? `su Plan de Mejora (versión ${c.plan.numero}, ${c.plan.recomendaciones} ${c.plan.recomendaciones === 1 ? "recomendación" : "recomendaciones"}) y lo que haya capturado en informes y evidencias` : null;
+
+type Accion = { tipo: "corregir"; ciclo: CicloAdministracion; datos: CicloPayload } | { tipo: "baja" | "reactivar"; ciclo: CicloAdministracion };
 
 const CiclosPage = () => {
   const [ciclos, setCiclos] = useState<CicloAdministracion[] | null>(null);
@@ -60,6 +71,7 @@ const CiclosPage = () => {
   const [errorCarga, setErrorCarga] = useState<string>();
   const [filtro, setFiltro] = useState("Todos");
   const [aviso, setAviso] = useState<string>();
+  const [accion, setAccion] = useState<Accion | null>(null);
 
   const [panel, setPanel] = useState<{ modo: "nuevo" } | { modo: "editar"; ciclo: CicloAdministracion } | null>(null);
   const [form, setForm] = useState<Form>(VACIO);
@@ -122,21 +134,54 @@ const CiclosPage = () => {
       vigenciaFin: form.vigenciaFin,
       referenciaConstancia: form.referenciaConstancia.trim() || undefined,
     };
+    // Corregir un ciclo existente pide confirmación con contraseña (D17).
+    if (panel.modo === "editar") {
+      setErrorForm(undefined);
+      setAccion({ tipo: "corregir", ciclo: panel.ciclo, datos });
+      return;
+    }
     setEnviando(true);
     setErrorForm(undefined);
     try {
-      const ciclo = panel.modo === "nuevo" ? await crearCiclo(datos) : await actualizarCiclo(panel.ciclo.id, datos);
-      setPanel(null);
-      setAviso(
-        ciclo.activo
-          ? `Ciclo ${ciclo.nombre} de ${ciclo.licenciatura.nombre} guardado. Carpeta de evidencias: ${ciclo.carpeta?.ruta ?? "pendiente"}. La coordinación ya puede capturar.`
-          : `Ciclo ${ciclo.nombre} de ${ciclo.licenciatura.nombre} registrado como histórico (su vigencia ya terminó).`,
-      );
-      await cargar();
+      avisarGuardado(await crearCiclo(datos));
     } catch (e) {
       setErrorForm(e instanceof ApiError ? e.message : "No pudimos guardar el ciclo. Intenta de nuevo.");
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const avisarGuardado = async (ciclo: CicloAdministracion) => {
+    setPanel(null);
+    setAviso(
+      ciclo.activo
+        ? `Ciclo ${ciclo.nombre} de ${ciclo.licenciatura.nombre} guardado. Carpeta de evidencias: ${ciclo.carpeta?.ruta ?? "pendiente"}. La coordinación ya puede capturar.`
+        : `Ciclo ${ciclo.nombre} de ${ciclo.licenciatura.nombre} registrado como histórico (su vigencia ya terminó).`,
+    );
+    await cargar();
+  };
+
+  const cancelarAccion = useCallback(() => setAccion(null), []);
+
+  /** Ejecuta la acción confirmada. Los errores se muestran dentro del diálogo (p. ej. contraseña incorrecta). */
+  const confirmarAccion = async ({ contrasena, motivo }: { contrasena: string; motivo: string }) => {
+    if (!accion) return;
+    try {
+      if (accion.tipo === "corregir") {
+        await avisarGuardado(await actualizarCiclo(accion.ciclo.id, accion.datos, contrasena));
+      } else if (accion.tipo === "baja") {
+        const ciclo = await darDeBajaCiclo(accion.ciclo.id, motivo, contrasena);
+        if (panel?.modo === "editar" && panel.ciclo.id === ciclo.id) setPanel(null);
+        setAviso(`Ciclo ${ciclo.nombre} de ${ciclo.licenciatura.nombre} dado de baja. Sus datos se conservan; lo encuentras en el filtro "Dados de baja".`);
+        await cargar();
+      } else {
+        const ciclo = await reactivarCiclo(accion.ciclo.id, contrasena);
+        setAviso(`Ciclo ${ciclo.nombre} de ${ciclo.licenciatura.nombre} reactivado${ciclo.activo ? ": la coordinación puede volver a capturar" : " como histórico (su vigencia ya terminó)"}.`);
+        await cargar();
+      }
+      setAccion(null);
+    } catch (e) {
+      throw new Error(e instanceof ApiError ? e.message : "No pudimos completar la acción. Intenta de nuevo.");
     }
   };
 
@@ -202,15 +247,16 @@ const CiclosPage = () => {
                 },
                 {
                   header: "Acciones",
-                  width: 90,
-                  render: (c) => (
-                    <IconButton
-                      icon="editar"
-                      label={c.plan ? `La coordinación de ${c.licenciatura.nombre} ya capturó su plan; el ciclo ya no se puede corregir` : `Corregir ciclo de ${c.licenciatura.nombre}`}
-                      onClick={() => abrirEdicion(c)}
-                      disabled={c.plan !== null}
-                    />
-                  ),
+                  width: 110,
+                  render: (c) =>
+                    c.estado === "BAJA" ? (
+                      <Button variant="texto" icon="restablecer" onClick={() => { setAviso(undefined); setAccion({ tipo: "reactivar", ciclo: c }); }}>Reactivar</Button>
+                    ) : (
+                      <div className="row" style={{ gap: 4 }}>
+                        <IconButton icon="editar" label={`Corregir ciclo ${c.nombre} de ${c.licenciatura.nombre}`} onClick={() => abrirEdicion(c)} />
+                        <IconButton icon="eliminar" danger label={`Dar de baja el ciclo ${c.nombre} de ${c.licenciatura.nombre}`} onClick={() => { setAviso(undefined); setAccion({ tipo: "baja", ciclo: c }); }} />
+                      </div>
+                    ),
                 },
               ]}
             />
@@ -242,6 +288,11 @@ const CiclosPage = () => {
               <TextField label="Nombre del ciclo" value={form.nombre} onChange={(e) => cambiar("nombre", e.target.value)} placeholder={nombrePorDefecto(form)} help={`Si lo dejas vacío se usa "${nombrePorDefecto(form)}". Es el nombre de la carpeta.`} />
               <TextField label="Fecha de emisión de la constancia *" icon="calendario" type="date" value={form.fechaEmision} onChange={(e) => cambiar("fechaEmision", e.target.value)} help="Identifica el ciclo en el histórico." />
               <TextField label="Referencia de la constancia" value={form.referenciaConstancia} onChange={(e) => cambiar("referenciaConstancia", e.target.value)} placeholder="Número de oficio o folio" />
+              {editando && panel.ciclo.plan && (
+                <Alert tipo="advertencia">
+                  La coordinación ya capturó {capturado(panel.ciclo)}. Corregir el ciclo no cambia esas fechas: revisa que las metas y fechas de cumplimiento sigan dentro de la nueva vigencia. Al guardar te pediremos tu contraseña.
+                </Alert>
+              )}
               {!editando && (
                 <Alert tipo="info">
                   Se creará la carpeta <code>/Evidencias/{form.licenciatura === ELIGE ? "[Licenciatura]" : form.licenciatura}/{form.nombre.trim() || nombrePorDefecto(form)}/</code>. Las carpetas de ciclos anteriores se conservan.
@@ -250,12 +301,45 @@ const CiclosPage = () => {
               {errorForm && <Alert tipo="error">{errorForm}</Alert>}
               <div className="row" style={{ gap: 12 }}>
                 <Button variant="contorno" className="grow" onClick={cerrarPanel}>Cancelar</Button>
-                <Button type="submit" icon="check" className="grow" disabled={enviando}>{enviando ? "Guardando…" : editando ? "Guardar cambios" : "Iniciar ciclo"}</Button>
+                <Button type="submit" icon={editando ? "candado" : "check"} className="grow" disabled={enviando}>{enviando ? "Guardando…" : editando ? "Guardar cambios…" : "Iniciar ciclo"}</Button>
               </div>
             </form>
           </Card>
         )}
       </div>
+
+      {accion?.tipo === "corregir" && (
+        <ConfirmarConContrasena titulo={`¿Corregir el ciclo ${accion.ciclo.nombre} de ${accion.ciclo.licenciatura.nombre}?`} confirmarTexto="Sí, guardar corrección" onCancelar={cancelarAccion} onConfirmar={confirmarAccion}>
+          <p style={{ margin: 0 }}>
+            Vas a cambiar los datos de un ciclo certificado: vigencia del <strong>{fechaCorta(accion.datos.vigenciaInicio)}</strong> al <strong>{fechaCorta(accion.datos.vigenciaFin)}</strong>, emisión {fechaCorta(accion.datos.fechaEmision)}.
+          </p>
+          {capturado(accion.ciclo) && <p className="t-small" style={{ margin: 0 }}>Este ciclo ya tiene {capturado(accion.ciclo)}. Nada de eso se borra, pero sus fechas no se ajustan solas.</p>}
+          <p className="t-small t-muted" style={{ margin: 0 }}>El cambio queda en la bitácora con tu nombre.</p>
+        </ConfirmarConContrasena>
+      )}
+      {accion?.tipo === "baja" && (
+        <ConfirmarConContrasena
+          peligro
+          titulo={`Estás a punto de dar de baja el ciclo ${accion.ciclo.nombre} de ${accion.ciclo.licenciatura.nombre}`}
+          confirmarTexto="Sí, dar de baja el ciclo"
+          etiquetaMotivo="Motivo de la baja"
+          onCancelar={cancelarAccion}
+          onConfirmar={confirmarAccion}
+        >
+          <p style={{ margin: 0 }}>
+            <strong>El ciclo dejará de existir para el resto del sistema:</strong> no aparecerá en dashboards, reportes, transversales ni histórico, y la coordinación ya no podrá capturar en él.
+          </p>
+          <p className="t-small" style={{ margin: 0 }}>
+            {capturado(accion.ciclo) ? `Se conservan ${capturado(accion.ciclo)}, y su carpeta de evidencias.` : "Se conserva su carpeta de evidencias."} {accion.ciclo.licenciatura.nombre} quedará libre para registrar el ciclo correcto. Si te equivocas, puedes reactivarlo desde el filtro "Dados de baja".
+          </p>
+        </ConfirmarConContrasena>
+      )}
+      {accion?.tipo === "reactivar" && (
+        <ConfirmarConContrasena titulo={`¿Reactivar el ciclo ${accion.ciclo.nombre} de ${accion.ciclo.licenciatura.nombre}?`} confirmarTexto="Sí, reactivar" onCancelar={cancelarAccion} onConfirmar={confirmarAccion}>
+          <p style={{ margin: 0 }}>Volverá a contar en dashboards, reportes e histórico con todo lo que tenía capturado.</p>
+          <p className="t-small t-muted" style={{ margin: 0 }}>Si su vigencia sigue en curso y {accion.ciclo.licenciatura.nombre} ya tiene otro ciclo vigente, primero tendrás que dar de baja ese otro.</p>
+        </ConfirmarConContrasena>
+      )}
     </>
   );
 };

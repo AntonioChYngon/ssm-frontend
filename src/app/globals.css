@@ -203,9 +203,18 @@ img { max-width: 100%; }
 .tone-rojo { --tone-bg: var(--color-danger-bg); --tone-fg: var(--color-danger-text); }
 .kpi__icon { background: var(--tone-bg); color: var(--tone-fg); }
 .kpi__detail { color: var(--tone-fg); font-size: 14px; }
+/* Tarjeta que lleva a sus pendientes: toda el área es clicable. */
+.kpi--enlace { color: inherit; text-decoration: none; transition: box-shadow 150ms ease, transform 150ms ease; }
+.kpi--enlace:hover { box-shadow: var(--shadow-card), 0 0 0 2px var(--tone-bg); transform: translateY(-1px); }
+.kpi--enlace:active { transform: translateY(0); }
+.kpi__enlace { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; color: var(--color-primary); font-size: 14px; font-weight: 500; }
+.kpi--enlace:hover .kpi__enlace { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .kpi--enlace, .kpi--enlace:hover { transition: none; transform: none; } }
 
 /* ---------- Alerta ---------- */
 .alert { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--radius-sm); border-left: 4px solid; font-weight: 500; }
+/* Enlace dentro de un aviso: hereda el color del aviso y se subraya para distinguirse del texto. */
+.alert__enlace { color: inherit; font-weight: 600; text-decoration: underline; white-space: nowrap; }
 .alert--exito { background: var(--color-success-bg); border-color: var(--color-success); color: var(--color-success-text); }
 .alert--error { background: var(--color-danger-bg); border-color: var(--color-danger); color: var(--color-danger-text); }
 .alert--advertencia { background: var(--color-warning-bg); border-color: var(--color-warning); color: var(--color-warning-text); }

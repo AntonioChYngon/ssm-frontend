@@ -45,16 +45,36 @@ export const Card = ({ title, subtitle, actions, flush, className, children, sty
 
 export type Tono = "azul" | "verde" | "naranja" | "rojo";
 
-export const KpiCard = ({ tono, titulo, valor, detalle, icon }: { tono: Tono; titulo: string; valor: string; detalle: string; icon: IconName }) => (
-  <section className={`card kpi tone-${tono}`}>
-    <div className="row" style={{ "--gap": "12px" } as CSSProperties}>
-      <span className="kpi__icon"><Icon name={icon} size={22} /></span>
-      <span className="t-medium t-muted">{titulo}</span>
-    </div>
-    <span className="t-kpi">{valor}</span>
-    <span className="kpi__detail">{detalle}</span>
-  </section>
-);
+type KpiCardProps = {
+  tono: Tono;
+  titulo: string;
+  valor: string;
+  detalle: string;
+  icon: IconName;
+  /** Si se indica, toda la tarjeta lleva a la pantalla donde se atienden esos pendientes. */
+  href?: string;
+  /** Texto del enlace al pie de la tarjeta, p. ej. "Ver planes por validar". */
+  enlace?: string;
+};
+
+export const KpiCard = ({ tono, titulo, valor, detalle, icon, href, enlace = "Ver detalle" }: KpiCardProps) => {
+  const contenido = (
+    <>
+      <div className="row" style={{ "--gap": "12px" } as CSSProperties}>
+        <span className="kpi__icon"><Icon name={icon} size={22} /></span>
+        <span className="t-medium t-muted">{titulo}</span>
+      </div>
+      <span className="t-kpi">{valor}</span>
+      <span className="kpi__detail">{detalle}</span>
+      {href && <span className="kpi__enlace">{enlace}<Icon name="chevron-derecha" size={18} /></span>}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={`card kpi kpi--enlace tone-${tono}`} aria-label={`${titulo}: ${valor}. ${enlace}`}>{contenido}</Link>
+  ) : (
+    <section className={`card kpi tone-${tono}`}>{contenido}</section>
+  );
+};
 
 export type AlertTipo = "exito" | "error" | "advertencia" | "info";
 const ALERT_ICON: Record<AlertTipo, IconName> = { exito: "check", error: "alerta", advertencia: "reloj", info: "info" };

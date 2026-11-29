@@ -56,16 +56,21 @@ const DashboardLicenciaturaPage = () => {
       <EstadoMiPlan />
       {datos && (
         <div className="grid-4">
-          <KpiCard tono="azul" titulo="Recomendaciones" valor={String(datos.recomendaciones)} detalle={`avance promedio ${datos.avance.real}% (esperado ${datos.avance.esperado}%)`} icon="documento" />
+          <KpiCard tono="azul" titulo="Recomendaciones" valor={String(datos.recomendaciones)} detalle={`avance promedio ${datos.avance.real}% (esperado ${datos.avance.esperado}%)`} icon="documento"
+            href="/licenciatura/plan" enlace={editable ? "Continuar captura" : "Ver plan"} />
           <KpiCard
             tono="verde"
             titulo="Atendidas"
             valor={`${datos.atendidas} / ${datos.recomendaciones}`}
             detalle={datos.recomendaciones ? `${Math.round((datos.atendidas / datos.recomendaciones) * 100)}% del plan al 100%` : "sin recomendaciones"}
             icon="check"
+            href="/licenciatura/informe"
+            enlace="Capturar avances"
           />
-          <KpiCard tono="naranja" titulo="Por vencer" valor={String(datos.porVencer)} detalle="fechas límite en los próximos 15 días" icon="reloj" />
-          <KpiCard tono="rojo" titulo="Vencidas o en rezago" valor={String(datos.vencidas)} detalle={datos.vencidas ? "requieren atención" : "todo al día"} icon="alerta" />
+          <KpiCard tono="naranja" titulo="Por vencer" valor={String(datos.porVencer)} detalle="fechas límite en los próximos 15 días" icon="reloj"
+            href="/licenciatura/metas" enlace="Ver metas" />
+          <KpiCard tono="rojo" titulo="Vencidas o en rezago" valor={String(datos.vencidas)} detalle={datos.vencidas ? "requieren atención" : "todo al día"} icon="alerta"
+            href={datos.vencidas ? "/licenciatura/informe" : "/licenciatura/metas"} enlace={datos.vencidas ? "Atender en el informe" : "Ver metas"} />
         </div>
       )}
       <TablaPlanes vista="licenciatura" />
@@ -85,6 +90,9 @@ const DashboardLicenciaturaPage = () => {
                 <span className="t-small t-muted">esperado {m.esperado}%</span>
               </div>
               <Badge estado={ESTADO_META[m.estado].badge}>{ESTADO_META[m.estado].texto}</Badge>
+              {m.estado !== "CUMPLIDA" && (
+                <LinkButton href="/licenciatura/informe" variant="texto" icon="chevron-derecha">Capturar avance</LinkButton>
+              )}
             </div>
           ))}
         </Card>
@@ -93,6 +101,7 @@ const DashboardLicenciaturaPage = () => {
             <h2 id="notif-dash" className="t-h3 grow">Notificaciones</h2>
             <Badge estado="Nuevo">{nuevas} {nuevas === 1 ? "nueva" : "nuevas"}</Badge>
           </div>
+          {avisos && avisos.length > 0 && <p className="t-small t-muted" style={{ padding: "0 24px", margin: 0 }}>Toca una notificación para ir a la pantalla donde se atiende.</p>}
           {avisos?.length === 0 && <p className="t-muted" style={{ padding: "0 24px 20px", margin: 0 }}>No tienes notificaciones.</p>}
           {avisos?.slice(0, 3).map((n) => (
             <a key={n.id} href={n.enlace} className={["notif", n.leida ? "" : "notif--unread"].join(" ")} style={{ color: "inherit", textDecoration: "none" }}>

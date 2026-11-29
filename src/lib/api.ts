@@ -341,13 +341,35 @@ export const crearCiclo = async (datos: CicloPayload): Promise<CicloAdministraci
   return structuredClone(nuevo);
 };
 
-/** HU-18 · PATCH /ciclos/:id: solo mientras la coordinación no haya capturado su plan. */
-export const actualizarCiclo = async (id: string, datos: CicloPayload): Promise<CicloAdministracion> => {
-  if (!USE_MOCKS) return request<CicloAdministracion>(`/ciclos/${id}`, { method: "PATCH", body: JSON.stringify(datos) });
+/** HU-18 · PATCH /ciclos/:id: corrige el ciclo aunque ya tenga plan; pide otra vez la contraseña (D17). */
+export const actualizarCiclo = async (id: string, datos: CicloPayload, contrasena: string): Promise<CicloAdministracion> => {
+  if (!USE_MOCKS) return request<CicloAdministracion>(`/ciclos/${id}`, { method: "PATCH", body: JSON.stringify({ ...datos, contrasena }) });
   await esperar();
   const actualizado = cicloDemo(datos, id);
   ciclosDemo = ciclosDemo.map((c) => (c.id === id ? actualizado : c));
   return structuredClone(actualizado);
+};
+
+const cambiarEstadoDemo = (id: string, estado: CicloAdministracion["estado"]) => {
+  const ciclo = ciclosDemo.find((c) => c.id === id);
+  if (!ciclo) throw new ApiError(404, "No existe ese ciclo de acreditación.");
+  ciclo.estado = estado;
+  ciclo.activo = estado === "VIGENTE";
+  return structuredClone(ciclo);
+};
+
+/** D17 · POST /ciclos/:id/baja: baja lógica con motivo; pide otra vez la contraseña. */
+export const darDeBajaCiclo = async (id: string, motivo: string, contrasena: string): Promise<CicloAdministracion> => {
+  if (!USE_MOCKS) return request<CicloAdministracion>(`/ciclos/${id}/baja`, { method: "POST", body: JSON.stringify({ motivo, contrasena }) });
+  await esperar();
+  return cambiarEstadoDemo(id, "BAJA");
+};
+
+/** D17 · POST /ciclos/:id/reactivar: deshace la baja si la licenciatura no tiene otro ciclo vigente. */
+export const reactivarCiclo = async (id: string, contrasena: string): Promise<CicloAdministracion> => {
+  if (!USE_MOCKS) return request<CicloAdministracion>(`/ciclos/${id}/reactivar`, { method: "POST", body: JSON.stringify({ contrasena }) });
+  await esperar();
+  return cambiarEstadoDemo(id, "VIGENTE");
 };
 
 /** HU-18 · POST /ciclos/:id/carpeta: crea la carpeta de un ciclo que no la tiene. */

@@ -1,6 +1,7 @@
 "use client";
 
 // Planes de Mejora en los dashboards: lista con su estado actual y resumen por estado.
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LinkButton } from "@/components/ui/Button";
 import { Donut, Legend } from "@/components/ui/Charts";
@@ -99,11 +100,11 @@ export const EstadosPlanesDonut = () => {
 
 const PASOS = ["Borrador", "En validación", "Validado"];
 const PASO: Record<EstadoPlan, number> = { BORRADOR: 0, DEVUELTO: 0, EN_REVISION: 1, APROBADO: 2 };
-const MENSAJE: Record<EstadoPlan, { tipo: "info" | "advertencia" | "exito"; texto: string }> = {
-  BORRADOR: { tipo: "info", texto: "Tu plan está en borrador. Cuando termines de capturarlo, envíalo a validación." },
-  EN_REVISION: { tipo: "info", texto: "Tu plan está en validación por la Administración. Te avisaremos aquí cuando cambie de estado." },
-  DEVUELTO: { tipo: "advertencia", texto: "La Administración devolvió tu plan con observaciones. Corrígelo y vuelve a enviarlo." },
-  APROBADO: { tipo: "exito", texto: "Tu plan fue validado." },
+const MENSAJE: Record<EstadoPlan, { tipo: "info" | "advertencia" | "exito"; texto: string; enlace: { href: string; texto: string } }> = {
+  BORRADOR: { tipo: "info", texto: "Tu plan está en borrador. Cuando termines de capturarlo, envíalo a validación.", enlace: { href: "/licenciatura/plan", texto: "Continuar captura" } },
+  EN_REVISION: { tipo: "info", texto: "Tu plan está en validación por la Administración. Te avisaremos aquí cuando cambie de estado.", enlace: { href: "/licenciatura/plan", texto: "Ver plan enviado" } },
+  DEVUELTO: { tipo: "advertencia", texto: "La Administración devolvió tu plan con observaciones. Corrígelo y vuelve a enviarlo.", enlace: { href: "/licenciatura/plan", texto: "Ver observaciones y corregir" } },
+  APROBADO: { tipo: "exito", texto: "Tu plan fue validado.", enlace: { href: "/licenciatura/informe", texto: "Capturar avances" } },
 };
 
 /** Dashboard de licenciatura: estado del plan más reciente. */
@@ -113,8 +114,21 @@ export const EstadoMiPlan = () => {
   if (!actual) return null;
   return (
     <>
-      <Alert tipo={MENSAJE[actual.estado].tipo}>{MENSAJE[actual.estado].texto}</Alert>
-      <Card title={`Estado del plan · Ciclo ${actual.ciclo}`} actions={<Badge estado={ESTADO_PLAN_BADGE[actual.estado]} />}>
+      <Alert tipo={MENSAJE[actual.estado].tipo}>
+        <span className="row row--wrap" style={{ gap: 12 }}>
+          <span className="grow">{MENSAJE[actual.estado].texto}</span>
+          <Link href={MENSAJE[actual.estado].enlace.href} className="alert__enlace">{MENSAJE[actual.estado].enlace.texto} →</Link>
+        </span>
+      </Alert>
+      <Card
+        title={`Estado del plan · Ciclo ${actual.ciclo}`}
+        actions={
+          <>
+            <Badge estado={ESTADO_PLAN_BADGE[actual.estado]} />
+            <LinkButton href={MENSAJE[actual.estado].enlace.href} variant="texto" icon="chevron-derecha">{MENSAJE[actual.estado].enlace.texto}</LinkButton>
+          </>
+        }
+      >
         <Stepper pasos={PASOS} actual={PASO[actual.estado]} />
       </Card>
     </>

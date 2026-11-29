@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, IconButton, LinkButton } from "@/components/ui/Button";
 import { Alert, Badge, Card, DataTable, EmptyState, PageTitle } from "@/components/ui/Display";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
@@ -31,6 +31,15 @@ type Errores = Partial<Record<Campo, string>>;
 
 const META_VACIA: FilaMeta = { descripcion: "", fecha: "", porcentaje: "" };
 const VACIO: Formulario = { categoriaId: "", indicador: "", descripcion: "", acciones: "", metas: [META_VACIA], areaResponsable: "", fechaCumplimiento: "" };
+
+const claveTexto = (texto: string) => texto.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Número que tomará una recomendación nueva: tras las de su mismo indicador o, si el indicador es nuevo, al final. */
+const numeroNuevo = (recomendaciones: RecomendacionPlan[], f: Formulario) => {
+  const clave = claveTexto(f.indicador);
+  const mismas = clave ? recomendaciones.filter((r) => r.categoriaId === f.categoriaId && claveTexto(r.indicador) === clave) : [];
+  return mismas.length ? Math.max(...mismas.map((r) => r.numero)) + 1 : recomendaciones.length + 1;
+};
 
 /** HU-04 · metas medibles: cada meta expresa al menos una cifra o porcentaje (misma regla que el backend). */
 const esMedible = (texto: string) => /\d/.test(texto);
@@ -167,6 +176,10 @@ const CapturaPlanPage = () => {
   const recomendaciones = plan?.recomendacionesDetalle ?? [];
   const hoy = new Date().toLocaleDateString("en-CA");
   const numeroEditando = recomendaciones.find((r) => r.id === editandoId)?.numero;
+  // Número que tendrá la recomendación del formulario. El plan numera en orden de indicador: si el indicador ya existe
+  // (misma categoría y texto, como lo agrupa el backend) queda después de las suyas; si es nuevo, al final.
+  const numeroFormulario = numeroEditando ?? numeroNuevo(recomendaciones, form);
+  const formularioRef = useRef<HTMLDivElement>(null);
 
   const cambiar = <K extends Campo>(campo: K, valor: Formulario[K]) => {
     setForm((prev) => ({ ...prev, [campo]: valor }));
@@ -246,12 +259,21 @@ const CapturaPlanPage = () => {
     }
   };
 
+  const irAlFormulario = () => formularioRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   const editar = (r: RecomendacionPlan) => {
     setEditandoId(r.id);
     setForm(desdeRecomendacion(r));
     setErrores({});
     setAviso(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    irAlFormulario();
+  };
+
+  /** Como "Agregar meta": deja el formulario listo para la siguiente recomendación del plan. */
+  const agregarRecomendacion = () => {
+    limpiar();
+    setAviso(null);
+    irAlFormulario();
   };
 
   const eliminar = async (r: RecomendacionPlan) => {
@@ -302,8 +324,9 @@ const CapturaPlanPage = () => {
       ) : null}
 
       {editable && ciclo && (
+        <div ref={formularioRef} style={{ scrollMarginTop: 24 }}>
         <Card
-          title={editandoId ? `Editar recomendación ${numeroEditando ?? ""}` : "Nueva recomendación"}
+          title={editandoId ? `Editar recomendación ${numeroFormulario}` : `Recomendación ${numeroFormulario} (nueva)`}
           subtitle="Los campos con * son obligatorios para enviar a validación. Para guardar el borrador basta con Categoría, Indicador y Recomendación."
           actions={editandoId ? <Button variant="texto" icon="cerrar" onClick={limpiar}>Cancelar edición</Button> : undefined}
           style={{ gap: 20 }}
@@ -316,7 +339,7 @@ const CapturaPlanPage = () => {
             error={errores.categoriaId}
           />
           <TextField label="Indicador *" value={form.indicador} onChange={(e) => cambiar("indicador", e.target.value)} maxLength={2000} error={errores.indicador} />
-          <TextAreaField label="Recomendación *" value={form.descripcion} onChange={(e) => cambiar("descripcion", e.target.value)} rows={3} maxLength={4000} error={errores.descripcion} />
+          <TextAreaField label={`Recomendación ${numeroFormulario} *`} value={form.descripcion} onChange={(e) => cambiar("descripcion", e.target.value)} rows={3} maxLength={4000} error={errores.descripcion} />
           <TextAreaField label="Acciones para atender la recomendación *" value={form.acciones} onChange={(e) => cambiar("acciones", e.target.value)} rows={4} maxLength={4000} error={errores.acciones} />
 
           <fieldset className="stack" style={{ gap: 10, border: 0, margin: 0, padding: 0 }}>
@@ -353,11 +376,23 @@ const CapturaPlanPage = () => {
             <TextField label="Fecha de cumplimiento *" icon="calendario" type="date" min={vigencia.inicio} max={vigencia.fin}
               value={form.fechaCumplimiento} onChange={(e) => cambiar("fechaCumplimiento", e.target.value)} error={errores.fechaCumplimiento} />
           </div>
+          <div className="row row--wrap" style={{ gap: 12 }}>
+            <Button icon="mas" onClick={guardarBorrador} disabled={ocupado || !ciclo}>
+              {editandoId ? `Guardar recomendación ${numeroFormulario}` : `Guardar recomendación ${numeroFormulario} y agregar otra`}
+            </Button>
+            <span className="t-small t-muted">Se guarda como borrador y el formulario queda listo para la siguiente, igual que las metas.</span>
+          </div>
         </Card>
+        </div>
       )}
 
       <Card title="Recomendaciones del plan" subtitle={plan ? `${recomendaciones.length} recomendación(es) capturada(s).` : undefined}
-        actions={plan && <LinkButton href="/licenciatura/metas" variant="contorno" icon="objetivo">Configurar metas</LinkButton>}>
+        actions={plan && (
+          <>
+            {editable && <Button variant="contorno" icon="mas" onClick={agregarRecomendacion} disabled={ocupado}>Agregar recomendación</Button>}
+            <LinkButton href="/licenciatura/metas" variant="contorno" icon="objetivo">Configurar metas</LinkButton>
+          </>
+        )}>
         {cargando ? (
           <p className="t-muted" style={{ margin: 0 }}>Cargando el plan…</p>
         ) : recomendaciones.length === 0 ? (
@@ -368,12 +403,17 @@ const CapturaPlanPage = () => {
             rows={recomendaciones}
             rowKey={(r) => r.id}
             columns={[
-              { header: "#", width: 50, render: (r) => r.numero },
+              {
+                header: "N.º",
+                width: 60,
+                render: (r) => <span className="stepper__dot" aria-label={`Recomendación ${r.numero}`} style={{ background: "var(--color-primary)", color: "var(--color-white)" }}>{r.numero}</span>,
+              },
               { header: "Categoría / Indicador", width: 230, render: (r) => <><div className="t-medium">{r.categoria}</div><div className="t-small t-muted">{r.indicador}</div></> },
               {
                 header: "Recomendación",
                 render: (r) => (
                   <>
+                    <div className="t-medium">Recomendación {r.numero}</div>
                     <div>{r.descripcion}</div>
                     {r.observacion && <div className="t-small t-danger" style={{ marginTop: 4 }}>Observación: {r.observacion}</div>}
                   </>
