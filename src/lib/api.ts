@@ -1032,7 +1032,7 @@ export const obtenerDashboardAdmin = async (licenciaturaIds?: string): Promise<D
       { licenciatura: "Derecho", real: 45, esperado: 50 },
       { licenciatura: "Economía", real: 75, esperado: 50 },
     ],
-    vencimientos: mock.RECORDATORIOS.recordatorios.map((r) => ({ ...r, licenciatura: "Derecho" })),
+    vencimientos: mock.RECORDATORIOS.recordatorios.map((r) => ({ ...r, licenciatura: "Derecho", planId: "derecho" })),
   };
 };
 
