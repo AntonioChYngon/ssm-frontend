@@ -7,6 +7,7 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { ConfirmModal } from "@/components/ui/Interactive";
 import { DescargasPlan } from "@/components/planes/DescargasPlan";
 import { HistorialRevisiones } from "@/components/planes/RevisionHistory";
+import { SemaforoChip } from "@/components/semaforo/Semaforo";
 import { eliminarRecomendacion, enviarPlan, guardarRecomendacion, obtenerCatalogos, obtenerMiPlan, usaMocks } from "@/lib/api";
 import { ESTADO_PLAN_BADGE, type ItemCatalogo, type MetaPayload, type MiPlan, type PlanDetalle, type RecomendacionPayload, type RecomendacionPlan } from "@/lib/types";
 
@@ -422,7 +423,10 @@ const CapturaPlanPage = () => {
               { header: "Metas", width: 110, render: (r) => { const conFecha = r.metas.filter((m) => m.fechaCompromiso && m.porcentajeEsperado !== null).length; return <span>{r.metas.length}<span className="t-small t-muted"> · {conFecha} con fecha</span></span>; } },
               { header: "Área responsable", width: 180, render: (r) => r.areaResponsable ?? "—" },
               { header: "Fecha de cumplimiento", width: 130, render: (r) => fechaLegible(r.fechaCumplimiento) },
-              { header: "Captura", width: 120, render: (r) => <Badge estado={estaCompleta(r) ? "Completado" : "Pendiente"}>{estaCompleta(r) ? "Completa" : "Incompleta"}</Badge> },
+              // D19: con el plan validado ya no importa si la captura está completa, sino el riesgo de cada recomendación.
+              plan?.estado === "APROBADO"
+                ? { header: "Semáforo", width: 190, render: (r) => (r.semaforo ? <SemaforoChip semaforo={r.semaforo} detalle /> : "—") }
+                : { header: "Captura", width: 120, render: (r) => <Badge estado={estaCompleta(r) ? "Completado" : "Pendiente"}>{estaCompleta(r) ? "Completa" : "Incompleta"}</Badge> },
               {
                 header: "Acciones",
                 width: 110,

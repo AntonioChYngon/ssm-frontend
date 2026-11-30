@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ConfirmModal } from "@/components/ui/Interactive";
 import { ApiError, devolverPlan, obtenerPlan, validarPlan } from "@/lib/api";
 import { ESTADO_PLAN_BADGE, type PlanDetalle } from "@/lib/types";
+import { SemaforoChip } from "@/components/semaforo/Semaforo";
 
 type Accion = "validar" | "devolver";
 
@@ -125,6 +126,7 @@ export const ValidacionPlan = ({ id }: { id: string }) => {
                     <div className="t-small t-muted">Categoría: {r.categoria}</div>
                   </div>
                   {enValidacion && <Badge estado={tieneObs ? "Devuelto" : "Validado"}>{tieneObs ? "Con observación" : "Sin observaciones"}</Badge>}
+                  {r.semaforo && <SemaforoChip semaforo={r.semaforo} detalle />}
                 </div>
                 <Dato titulo="Indicador">{r.indicador}</Dato>
                 <Dato titulo="Recomendación">{r.descripcion}</Dato>

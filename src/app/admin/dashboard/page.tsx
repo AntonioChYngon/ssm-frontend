@@ -6,6 +6,7 @@ import { LinkButton } from "@/components/ui/Button";
 import { EstadosPlanesDonut, TablaPlanes } from "@/components/planes/PlanesDashboard";
 import { SelectorLicenciaturas, useLicenciaturasEnUrl } from "@/components/filtros/SelectorLicenciaturas";
 import { BarraEsperada, Legend } from "@/components/ui/Charts";
+import { ConteoSemaforos } from "@/components/semaforo/Semaforo";
 import { Alert, Avatar, Badge, Card, DataTable, EmptyState, KpiCard, PageTitle } from "@/components/ui/Display";
 import { listarBitacora, obtenerDashboardAdmin } from "@/lib/api";
 import type { AlertaDashboard, DashboardAdmin, EstadoBadge, EventoAuditoria } from "@/lib/types";
@@ -97,12 +98,19 @@ const DashboardGlobalPage = () => {
               actions={<div className="row" style={{ gap: 16 }}><Legend color="var(--color-primary)" label="Avance real" /><Legend color="var(--color-accent)" label="Esperado a hoy" /></div>}
             >
               {datos.avance.length === 0 && <p className="t-muted" style={{ margin: 0 }}>Aún no hay planes validados en el ciclo vigente.</p>}
+              {datos.avance.length > 0 && (
+                <div className="row row--wrap" style={{ gap: 12 }}>
+                  <span className="t-small t-medium t-muted">Semáforo de todas las recomendaciones:</span>
+                  <ConteoSemaforos conteo={datos.semaforo} />
+                </div>
+              )}
               {datos.avance.map((a) => (
-                <div key={a.licenciatura} className="row" style={{ gap: 16 }}>
+                <div key={a.licenciatura} className="row row--wrap" style={{ gap: 16 }}>
                   <span style={{ width: 240, flex: "0 0 240px" }} className="t-body">{a.licenciatura}</span>
                   <BarraEsperada real={a.real} esperado={a.esperado} width={360} />
                   <span className="t-medium">{a.real}%</span>
                   <span className="t-small t-muted">/ {a.esperado}%</span>
+                  <ConteoSemaforos conteo={a.semaforo} soloConDatos />
                 </div>
               ))}
             </Card>

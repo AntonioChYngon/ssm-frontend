@@ -1029,9 +1029,10 @@ export const obtenerDashboardAdmin = async (licenciaturaIds?: string): Promise<D
     porValidar: { planes: 0, informes: 1 },
     alertas: { vencidas: 2, licenciaturas: 1 },
     avance: [
-      { licenciatura: "Derecho", real: 45, esperado: 50 },
-      { licenciatura: "Economía", real: 75, esperado: 50 },
+      { licenciatura: "Derecho", real: 45, esperado: 50, semaforo: { ROJO: 2, AMARILLO: 0, VERDE: 2, GRIS: 0 } },
+      { licenciatura: "Economía", real: 75, esperado: 50, semaforo: { ROJO: 0, AMARILLO: 1, VERDE: 2, GRIS: 0 } },
     ],
+    semaforo: { ROJO: 2, AMARILLO: 1, VERDE: 4, GRIS: 0 },
     vencimientos: mock.RECORDATORIOS.recordatorios.map((r) => ({ ...r, licenciatura: "Derecho", planId: "derecho" })),
   };
 };
@@ -1050,5 +1051,8 @@ export const obtenerDashboardLicenciatura = async (): Promise<DashboardLicenciat
     vencidas: 0,
     avance: { real: 0, esperado: 0 },
     metas: [{ recomendacion: "Implementar un programa anual de actualización disciplinar", meta: "Cumplir el 100% de las actividades programadas", fecha: "2027-03-31", esperado: 50, actual: 0, estado: "PENDIENTE" }],
+    // Plan en borrador: aún no hay seguimiento, así que no hay semáforo.
+    semaforo: { ROJO: 0, AMARILLO: 0, VERDE: 0, GRIS: 0 },
+    enRiesgo: [],
   };
 };

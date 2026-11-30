@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { Alert, Badge, Card, EmptyState, Progress } from "@/components/ui/Display";
 import { fechaLegible } from "@/lib/reglas-informe";
 import type { AvanceDetalle, EvidenciaInforme } from "@/lib/types";
+import { SemaforoChip } from "@/components/semaforo/Semaforo";
 import { ListaEvidencias } from "./ListaEvidencias";
 
 const Dato = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
@@ -66,7 +67,7 @@ export const TablaAvances = ({ avances, editor, accionesEvidencia, pieEvidencias
               <div className="t-medium">Recomendación {a.numero}</div>
               <div className="t-small t-muted">Categoría: {a.categoria} · Cumplimiento: {fechaLegible(a.fechaCumplimiento)}</div>
             </div>
-            {a.porcentaje === 100 && <Badge estado="Completado">100 %</Badge>}
+            {a.semaforo ? <SemaforoChip semaforo={a.semaforo} detalle /> : a.porcentaje === 100 && <Badge estado="Completado">100 %</Badge>}
           </div>
           <Dato titulo="Indicador">{a.indicador}</Dato>
           <Dato titulo="Recomendación">{a.recomendacion}</Dato>
