@@ -10,6 +10,7 @@ const ADMIN: NavSection[] = [
     { label: "Gestión de usuarios", href: "/admin/usuarios", icon: "usuarios" },
     { label: "Ciclos de acreditación", href: "/admin/ciclos", icon: "calendario" },
     { label: "Calendario", href: "/admin/calendario", icon: "reloj" },
+    { label: "Estado del sistema", href: "/admin/sistema", icon: "escudo" },
   ] },
   { title: "VALIDACIÓN", items: [
     { label: "Planes de mejora", href: "/admin/planes", icon: "documento" },

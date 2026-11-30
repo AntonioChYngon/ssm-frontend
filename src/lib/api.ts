@@ -45,6 +45,7 @@ import type {
   Calendario,
   EventoCalendario,
   FiltrosCalendario,
+  EstadoSistema,
 } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
@@ -1074,4 +1075,23 @@ export const obtenerCalendario = async (filtros: FiltrosCalendario): Promise<Cal
   ];
   const visibles = eventos.filter((e) => e.fecha >= filtros.desde && e.fecha <= filtros.hasta && (!filtros.tipos || filtros.tipos.split(",").includes(e.tipo)));
   return { desde: filtros.desde, hasta: filtros.hasta, hoy: "2026-11-29", eventos: visibles, ciclos: [{ id: "1", nombre: "2024-2029", licenciatura: "Derecho" }], areas: ["Secretaría Académica", "Unidad de Planeación"] };
+};
+
+/** Mejora 10 · GET /sistema/estado: revisión técnica para Administración (sin contraseñas, tokens ni rutas). */
+export const obtenerEstadoSistema = async (): Promise<EstadoSistema> => {
+  if (!USE_MOCKS) return request<EstadoSistema>("/sistema/estado");
+  await esperar(300);
+  const ahora = new Date().toISOString();
+  return {
+    revisadoEn: ahora,
+    general: "ADVERTENCIA",
+    baseDatos: { estado: "OK", detalle: "Conectada.", ms: 4, nombre: "ssm", version: "11.4.4" },
+    correo: { estado: "OK", detalle: "El servidor de correo acepta la conexión y las credenciales.", ms: 38, tipo: "Buzón de pruebas local (Mailpit)" },
+    correosFallidos: { estado: "OK", detalle: "Ningún correo fallido en los últimos 7 días.", ultimos7Dias: 0, total: 0, recientes: [] },
+    almacenamiento: { estado: "OK", detalle: "La carpeta de evidencias existe y se puede escribir en ella.", ms: 1, proveedor: "Carpeta local" },
+    conversor: { estado: "ADVERTENCIA", detalle: "LibreOffice no está instalado: solo se aceptan evidencias en PDF o como enlace.", version: null, ms: 12 },
+    recordatorios: { estado: "OK", detalle: "Se ejecutaron en las últimas 24 horas.", hora: 8, ultima: { fecha: ahora, ok: true, licenciaturas: 3, avisosNuevos: 2 } },
+    respaldo: { estado: "ADVERTENCIA", detalle: "No hay registro de respaldos. Corre npm run respaldo en el servidor.", ultimo: null },
+    version: { backend: "0.1.0", commit: null, node: "v22.11.0", entorno: "development", activoDesde: ahora },
+  };
 };

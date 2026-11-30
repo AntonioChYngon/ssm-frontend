@@ -579,3 +579,19 @@ export type Calendario = {
   areas: string[];
 };
 export type FiltrosCalendario = { desde: string; hasta: string; licenciaturaIds?: string; cicloId?: string; area?: string; tipos?: string };
+
+/** Mejora 10 · Panel técnico (contrato: modules/sistema en el backend, D21). Sin datos sensibles. */
+export type NivelEstado = "OK" | "ADVERTENCIA" | "ERROR" | "SIN_CONFIGURAR";
+export type EstadoServicio = { estado: NivelEstado; detalle: string; ms?: number };
+export type EstadoSistema = {
+  revisadoEn: string;
+  general: "OK" | "ADVERTENCIA" | "ERROR";
+  baseDatos: EstadoServicio & { nombre: string; version: string | null };
+  correo: EstadoServicio & { tipo: string };
+  correosFallidos: EstadoServicio & { ultimos7Dias: number; total: number; recientes: { fecha: string; tipo: string; titulo: string; destinatario: string }[] };
+  almacenamiento: EstadoServicio & { proveedor: string };
+  conversor: EstadoServicio & { version: string | null };
+  recordatorios: EstadoServicio & { hora: number; ultima: { fecha: string; ok: boolean; licenciaturas: number | null; avisosNuevos: number | null } | null };
+  respaldo: EstadoServicio & { ultimo: { fecha: string; base: string; megabytes: number } | null };
+  version: { backend: string; commit: string | null; node: string; entorno: string; activoDesde: string };
+};
