@@ -63,6 +63,19 @@ export type MetaPlan = {
 };
 
 /** Recomendación del plan, en el orden de captura: Categoría, Indicador, Recomendación, Acciones, Metas, Área, Fecha. */
+/** D19 · Semáforo de riesgo (contrato: src/common/semaforo.ts en el backend). */
+export type ColorSemaforo = "VERDE" | "AMARILLO" | "ROJO" | "GRIS";
+export type Semaforo = {
+  color: ColorSemaforo;
+  /** Explicación corta: "Faltan 12 días…", "15 puntos debajo de lo esperado (50 %)". */
+  motivo: string;
+  esperado: number | null;
+  avance: number | null;
+  diasRestantes: number | null;
+};
+export type ConteoSemaforo = Record<ColorSemaforo, number>;
+export type RecomendacionEnRiesgo = { numero: number; recomendacion: string; color: ColorSemaforo; motivo: string };
+
 export type RecomendacionPlan = {
   id: string;
   numero: number;
@@ -78,6 +91,8 @@ export type RecomendacionPlan = {
   fechaCumplimiento: string | null;
   /** Observación del Administrador en la última devolución. */
   observacion: string | null;
+  /** D19: solo en planes validados (null antes). Opcional: el modo demostración no lo calcula. */
+  semaforo?: Semaforo | null;
 };
 
 export type RevisionResumen = {
@@ -216,6 +231,8 @@ export type AvanceDetalle = {
   /** Observación del Administrador en la última devolución o reapertura. */
   observacionRevision: string | null;
   evidencias: EvidenciaInforme[];
+  /** D19: riesgo con el % y las evidencias de este informe. Opcional: el modo demostración no lo calcula. */
+  semaforo?: Semaforo;
 };
 
 /** GET /informes/:id (y respuesta de toda acción que modifica el informe). */
@@ -511,7 +528,9 @@ export type DashboardAdmin = {
   planesValidados: number;
   porValidar: { planes: number; informes: number };
   alertas: { vencidas: number; licenciaturas: number };
-  avance: { licenciatura: string; real: number; esperado: number }[];
+  avance: { licenciatura: string; real: number; esperado: number; semaforo: ConteoSemaforo }[];
+  /** D19: recomendaciones de los planes validados por color. */
+  semaforo: ConteoSemaforo;
   /** planId: plan validado de la alerta, para abrirlo desde el dashboard. */
   vencimientos: (AlertaDashboard & { planId: string | null })[];
 };
@@ -526,4 +545,7 @@ export type DashboardLicenciatura = {
   vencidas: number;
   avance: { real: number; esperado: number };
   metas: MetaProxima[];
+  /** D19: recomendaciones por color (solo con plan validado) y las rojas o amarillas más urgentes. */
+  semaforo: ConteoSemaforo;
+  enRiesgo: RecomendacionEnRiesgo[];
 };

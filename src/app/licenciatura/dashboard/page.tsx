@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { LinkButton } from "@/components/ui/Button";
 import { EstadoMiPlan, TablaPlanes } from "@/components/planes/PlanesDashboard";
+import { ConteoSemaforos, SemaforoChip } from "@/components/semaforo/Semaforo";
 import { Alert, Badge, Card, EmptyState, KpiCard, PageTitle, Progress } from "@/components/ui/Display";
 import { Icon } from "@/components/ui/Icon";
 import { leerUsuarioSesion, listarNotificaciones, obtenerDashboardLicenciatura } from "@/lib/api";
@@ -72,6 +73,31 @@ const DashboardLicenciaturaPage = () => {
           <KpiCard tono="rojo" titulo="Vencidas o en rezago" valor={String(datos.vencidas)} detalle={datos.vencidas ? "requieren atención" : "todo al día"} icon="alerta"
             href={datos.vencidas ? "/licenciatura/informe" : "/licenciatura/metas"} enlace={datos.vencidas ? "Atender en el informe" : "Ver metas"} />
         </div>
+      )}
+      {datos && datos.planEstado === "APROBADO" && (
+        <Card
+          title="Semáforo del plan"
+          subtitle="Riesgo de cada recomendación a hoy: fecha de cumplimiento, % esperado por sus metas, tu último avance y sus evidencias."
+          actions={<LinkButton href="/licenciatura/plan" variant="texto" icon="chevron-derecha">Ver en el plan</LinkButton>}
+        >
+          <ConteoSemaforos conteo={datos.semaforo} />
+          {datos.enRiesgo.length === 0 ? (
+            <p className="t-small t-muted" style={{ margin: 0 }}>Ninguna recomendación está atrasada ni en riesgo.</p>
+          ) : (
+            <ul className="stack" style={{ gap: 8, margin: 0, padding: 0, listStyle: "none" }} aria-label="Recomendaciones atrasadas o en riesgo">
+              {datos.enRiesgo.map((r) => (
+                <li key={r.numero} className="row" style={{ gap: 12 }}>
+                  <SemaforoChip semaforo={{ color: r.color, motivo: r.motivo, esperado: null, avance: null, diasRestantes: null }} />
+                  <span className="grow">
+                    <span className="t-medium">Recomendación {r.numero}.</span> {r.recomendacion}
+                    <span className="t-small t-muted"> · {r.motivo}</span>
+                  </span>
+                  <LinkButton href="/licenciatura/informe" variant="texto" icon="chevron-derecha">Capturar avance</LinkButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       )}
       <TablaPlanes vista="licenciatura" />
       <div className="row row--top row--responsive" style={{ gap: 24 }}>
