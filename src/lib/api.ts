@@ -42,6 +42,9 @@ import type {
   Rol,
   Sesion,
   Usuario,
+  Calendario,
+  EventoCalendario,
+  FiltrosCalendario,
 } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
@@ -1055,4 +1058,20 @@ export const obtenerDashboardLicenciatura = async (): Promise<DashboardLicenciat
     semaforo: { ROJO: 0, AMARILLO: 0, VERDE: 0, GRIS: 0 },
     enRiesgo: [],
   };
+};
+
+/** Mejora 5 · GET /calendario: eventos del ciclo en un rango (la coordinación solo recibe los de su licenciatura). */
+export const obtenerCalendario = async (filtros: FiltrosCalendario): Promise<Calendario> => {
+  if (!USE_MOCKS) return request<Calendario>(`/calendario${consulta(filtros)}`);
+  await esperar(150);
+  const base = { licenciaturaId: "1", licenciatura: "Derecho", cicloId: "1", ciclo: "2024-2029" };
+  const eventos: EventoCalendario[] = [
+    { ...base, id: "META-1", fecha: "2026-06-30", tipo: "META", estado: "VENCIDA", titulo: "Meta de la recomendación 3 · 50 % esperado", detalle: "Publicar dos artículos · Avance actual 20 %", area: "Unidad de Planeación", numero: 3, enlace: "/admin/planes/derecho" },
+    { ...base, id: "META-2", fecha: "2026-06-30", tipo: "META", estado: "CUMPLIDA", titulo: "Meta de la recomendación 1 · 50 % esperado", detalle: "Actualizar el plan de estudios · Avance actual 100 %", area: "Unidad de Planeación", numero: 1, enlace: "/admin/planes/derecho" },
+    { ...base, id: "ENTREGA-1-2026-2", fecha: "2026-07-31", tipo: "ENTREGA", estado: "ENTREGADA", titulo: "Entrega del informe 2026-2", detalle: "Informe validado", area: null, numero: null, enlace: "/admin/informes" },
+    { ...base, id: "ENTREGA-1-2027-1", fecha: "2027-01-31", tipo: "ENTREGA", estado: "PENDIENTE", titulo: "Entrega del informe 2027-1", detalle: "Informe iniciado, aún sin enviar", area: null, numero: null, enlace: "/admin/informes" },
+    { ...base, id: "CUMPLIMIENTO-4", fecha: "2027-03-31", tipo: "CUMPLIMIENTO", estado: "PENDIENTE", titulo: "Fecha de cumplimiento · Recomendación 4", detalle: "Programa de tutorías · Avance actual 0 %", area: "Secretaría Académica", numero: 4, enlace: "/admin/planes/derecho" },
+  ];
+  const visibles = eventos.filter((e) => e.fecha >= filtros.desde && e.fecha <= filtros.hasta && (!filtros.tipos || filtros.tipos.split(",").includes(e.tipo)));
+  return { desde: filtros.desde, hasta: filtros.hasta, hoy: "2026-11-29", eventos: visibles, ciclos: [{ id: "1", nombre: "2024-2029", licenciatura: "Derecho" }], areas: ["Secretaría Académica", "Unidad de Planeación"] };
 };

@@ -203,6 +203,26 @@ img { max-width: 100%; }
 .tone-rojo { --tone-bg: var(--color-danger-bg); --tone-fg: var(--color-danger-text); }
 .kpi__icon { background: var(--tone-bg); color: var(--tone-fg); }
 .kpi__detail { color: var(--tone-fg); font-size: 14px; }
+/* Mejora 5 · Calendario: cuadrícula de lunes a domingo y eventos con estado en palabra, no solo color. */
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendario__encabezado { padding: 4px 8px; font-size: 13px; font-weight: 600; color: var(--color-text-muted); text-align: center; }
+.calendario__dia { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 104px; padding: 6px; border: 1px solid var(--color-gray-200); border-radius: var(--radius-sm); background: var(--color-white); text-align: left; font: inherit; color: inherit; cursor: pointer; overflow: hidden; }
+.calendario__dia:hover { border-color: var(--color-primary); }
+.calendario__dia:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+.calendario__dia[aria-pressed="true"] { border: 2px solid var(--color-primary); padding: 5px; }
+.calendario__dia--fuera { background: var(--color-gray-50); color: var(--color-text-muted); }
+.calendario__dia--hoy .calendario__numero { background: var(--color-primary); color: var(--color-white); }
+.calendario__numero { align-self: flex-start; min-width: 24px; padding: 0 6px; border-radius: var(--radius-full); font-size: 13px; font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.calendario__evento { display: block; padding: 1px 6px; border-left: 3px solid var(--ev-borde); border-radius: 4px; background: var(--ev-bg); color: var(--ev-fg); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evento-cal { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-left: 4px solid var(--ev-borde); border-radius: var(--radius-sm); background: var(--ev-bg); }
+.evento-cal__estado { flex: 0 0 auto; padding: 1px 8px; border-radius: var(--radius-full); background: var(--color-white); color: var(--ev-fg); font-size: 12px; font-weight: 600; line-height: 20px; }
+.evento-cal__titulo { color: var(--color-text); }
+.evento-cal__hoy { margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-white); font-size: 12px; vertical-align: middle; }
+.evento-cal--vencida { --ev-bg: var(--color-danger-bg); --ev-fg: var(--color-danger-text); --ev-borde: var(--color-danger); }
+.evento-cal--pendiente { --ev-bg: var(--color-accent-tint); --ev-fg: var(--color-warning-text); --ev-borde: var(--color-accent); }
+.evento-cal--cumplida, .evento-cal--entregada { --ev-bg: var(--color-success-bg); --ev-fg: var(--color-success-text); --ev-borde: var(--color-success); }
+.evento-cal--informativo { --ev-bg: var(--color-primary-tint); --ev-fg: var(--color-primary); --ev-borde: var(--color-primary); }
+@media (max-width: 720px) { .calendario__dia { min-height: 64px; } .calendario__evento { font-size: 0; padding: 0; height: 6px; } }
 /* D19 · Semáforo de riesgo: punto de color + palabra, nunca solo el color. */
 .semaforo { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-full); font-size: 14px; line-height: 20px; white-space: nowrap; background: var(--sem-bg); color: var(--sem-fg); }
 .semaforo__punto { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--sem-punto); }

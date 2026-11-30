@@ -549,3 +549,33 @@ export type DashboardLicenciatura = {
   semaforo: ConteoSemaforo;
   enRiesgo: RecomendacionEnRiesgo[];
 };
+
+/** Mejora 5 · Calendario del ciclo (contrato: modules/calendario en el backend, D20). */
+export type TipoEventoCalendario = "META" | "CUMPLIMIENTO" | "ENTREGA" | "RECORDATORIO" | "CICLO";
+export type EstadoEventoCalendario = "PENDIENTE" | "CUMPLIDA" | "VENCIDA" | "ENTREGADA" | "INFORMATIVO";
+export type EventoCalendario = {
+  id: string;
+  /** AAAA-MM-DD */
+  fecha: string;
+  tipo: TipoEventoCalendario;
+  estado: EstadoEventoCalendario;
+  titulo: string;
+  detalle: string;
+  licenciaturaId: string;
+  licenciatura: string;
+  cicloId: string;
+  ciclo: string;
+  area: string | null;
+  numero: number | null;
+  /** Pantalla donde se atiende, ya resuelta para el rol de la cuenta. */
+  enlace: string;
+};
+export type Calendario = {
+  desde: string;
+  hasta: string;
+  hoy: string;
+  eventos: EventoCalendario[];
+  ciclos: { id: string; nombre: string; licenciatura: string }[];
+  areas: string[];
+};
+export type FiltrosCalendario = { desde: string; hasta: string; licenciaturaIds?: string; cicloId?: string; area?: string; tipos?: string };
