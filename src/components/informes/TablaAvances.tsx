@@ -75,9 +75,10 @@ export const TablaAvances = ({ avances, editor, accionesEvidencia, pieEvidencias
             {a.metas.length ? (
               <ul style={{ margin: 0, paddingLeft: 20 }}>
                 {a.metas.map((m, i) => (
-                  <li key={`${m.descripcion}-${i}`}>
+                  <li key={m.id ?? `${m.descripcion}-${i}`}>
                     {m.descripcion}
                     <span className="t-small t-muted"> · {fechaLegible(m.fechaCompromiso)}{m.porcentajeEsperado !== null ? ` · ${m.porcentajeEsperado}% esperado` : ""}</span>
+                    {m.porcentaje !== null && m.porcentaje !== undefined && <span className="t-small t-medium"> · Avance: {m.porcentaje}%</span>}
                   </li>
                 ))}
               </ul>

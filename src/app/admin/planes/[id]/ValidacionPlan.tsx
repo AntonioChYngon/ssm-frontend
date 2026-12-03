@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { areasDe } from "@/lib/areas";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { HistorialCambios } from "@/components/auditoria/HistorialCambios";
@@ -146,7 +147,7 @@ export const ValidacionPlan = ({ id }: { id: string }) => {
                   ) : <span className="t-danger">Sin metas</span>}
                 </Dato>
                 <div className="grid-2" style={{ gap: 16 }}>
-                  <Dato titulo="Área responsable">{r.areaResponsable ?? <span className="t-danger">Sin área</span>}</Dato>
+                  <Dato titulo={areasDe(r).length > 1 ? "Áreas responsables" : "Área responsable"}>{areasDe(r).length ? areasDe(r).map((a) => <div key={a}>{a}</div>) : <span className="t-danger">Sin área</span>}</Dato>
                   <Dato titulo="Fecha de cumplimiento">{fechaLegible(r.fechaCumplimiento)}</Dato>
                 </div>
                 {r.observacion && !enValidacion && <Alert tipo="advertencia">Observación de la última devolución: {r.observacion}</Alert>}
@@ -184,7 +185,7 @@ export const ValidacionPlan = ({ id }: { id: string }) => {
             <Revision ok={recs.length > 0 && recs.every((r) => r.metas.length > 0)} texto="Recomendaciones con metas" />
             <Revision ok={totalMetas > 0 && metasConfiguradas === totalMetas} texto="Metas con fecha y % esperado" />
             <Revision ok={recs.every((r) => r.fechaCumplimiento && r.fechaCumplimiento >= plan.vigenciaInicio && r.fechaCumplimiento <= plan.vigenciaFin)} texto="Fechas dentro del ciclo" />
-            <Revision ok={recs.every((r) => Boolean(r.areaResponsable?.trim()))} texto="Áreas responsables asignadas" />
+            <Revision ok={recs.every((r) => areasDe(r).length > 0)} texto="Áreas responsables asignadas" />
           </Card>
           {enValidacion && <Alert tipo="advertencia">Si devuelves el plan, la licenciatura recibirá tus observaciones en la aplicación.</Alert>}
         </aside>

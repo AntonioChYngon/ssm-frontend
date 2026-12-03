@@ -111,13 +111,13 @@ const resumenInforme = (d: InformeDetalle): InformeResumen => ({
   evidencias: d.avances.reduce((total, a) => total + a.evidencias.length, 0),
 });
 
-const META_EJEMPLO = [{ descripcion: "Cumplir el 100% de las actividades programadas", fechaCompromiso: "2026-06-30", porcentajeEsperado: 50 }];
+const META_EJEMPLO = { descripcion: "Cumplir el 100% de las actividades programadas", fechaCompromiso: "2026-06-30", porcentajeEsperado: 50, peso: 100 };
 
 const avanceEjemplo = (
   numero: number, recomendacion: string, porcentaje: number | null, extra: Partial<InformeDetalle["avances"][number]> = {},
 ): InformeDetalle["avances"][number] => ({
   recomendacionId: `rec-${numero}`, numero, categoria: "Plan de Estudios", indicador: "Pertinencia del plan de estudios",
-  recomendacion, fechaCumplimiento: "2027-06-30", metas: META_EJEMPLO, esperadoAlCorte: 50, porcentaje,
+  recomendacion, fechaCumplimiento: "2027-06-30", metas: [{ ...META_EJEMPLO, id: `meta-${numero}`, porcentaje }], esperadoAlCorte: 50, porcentaje, calculadoPorMetas: true,
   observaciones: porcentaje === null ? null : "Avance de ejemplo.", evidenciaObligatoria: porcentaje === 100, observacionRevision: null, evidencias: [],
   ...extra,
 });

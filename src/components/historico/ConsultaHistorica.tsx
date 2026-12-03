@@ -5,6 +5,7 @@
 // evidencias van como hipervínculos) y el resumen de atención. El Administrador además abre los reportes de
 // incumplimiento y transversales de ese ciclo. Un ciclo histórico es solo de consulta.
 import Link from "next/link";
+import { tituloInforme } from "@/lib/reglas-informe";
 import { useEffect, useState } from "react";
 import { DescargasInforme } from "@/components/informes/DescargasInforme";
 import { DescargasPlan } from "@/components/planes/DescargasPlan";
@@ -162,7 +163,7 @@ export const ConsultaHistorica = ({ esAdmin }: { esAdmin: boolean }) => {
                 rowKey={(i) => i.id}
                 rows={detalle.informes}
                 columns={[
-                  { header: "Semestre", render: (i) => <span className="t-medium">{i.periodo}</span> },
+                  { header: "Semestre", render: (i) => <span className="t-medium">{tituloInforme(i)}</span> },
                   { header: "Estado", render: (i) => <Badge estado={ESTADO_INFORME_BADGE[i.estado]} /> },
                   { header: "Con avance", render: (i) => `${i.conAvance} de ${i.recomendaciones}` },
                   { header: "Evidencias", render: (i) => String(i.evidencias) },

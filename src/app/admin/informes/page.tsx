@@ -8,7 +8,7 @@ import { Alert, Badge, DataTable, KpiCard, PageTitle, Progress } from "@/compone
 import { SelectField, TextField } from "@/components/ui/Field";
 import { ChipGroup } from "@/components/ui/Interactive";
 import { ApiError, listarInformes } from "@/lib/api";
-import { fechaHoraLegible } from "@/lib/reglas-informe";
+import { fechaHoraLegible, tituloInforme } from "@/lib/reglas-informe";
 import { ESTADO_INFORME_BADGE, type EstadoInforme, type InformeResumen } from "@/lib/types";
 
 const FILTROS: { label: string; estado: EstadoInforme | null }[] = [
@@ -88,7 +88,7 @@ const InformesPage = () => {
           rowKey={(i) => i.id}
           columns={[
             { header: "Licenciatura", render: (i) => <span className="t-medium">{i.licenciatura}</span> },
-            { header: "Semestre", width: 110, render: (i) => i.periodo },
+            { header: "Semestre", width: 170, render: (i) => tituloInforme(i) },
             { header: "Recomendaciones con avance", width: 220, render: (i) => <Progress value={i.recomendaciones ? Math.round((i.conAvance / i.recomendaciones) * 100) : 0} width={90} /> },
             { header: "Evidencias", width: 110, render: (i) => i.evidencias },
             { header: "Enviado", width: 160, render: (i) => fechaHoraLegible(i.enviadoEn) },

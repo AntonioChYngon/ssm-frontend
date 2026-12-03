@@ -1,6 +1,7 @@
 // Cliente del API de ssm-backend. Mientras NEXT_PUBLIC_USE_MOCKS=true responde con datos de ejemplo,
 // así el front se puede desarrollar sin backend. Cada función documenta el endpoint que consumirá.
 import * as mock from "./mock-data";
+import { avanceTotalPorMetas, pesosDeMetas } from "./reglas-informe";
 import type {
   AtencionLicenciatura,
   CicloHistorico,
@@ -523,7 +524,8 @@ export const guardarRecomendacion = async (cicloId: string, datos: Recomendacion
     descripcion: datos.descripcion,
     acciones: datos.acciones ?? [],
     metas,
-    areaResponsable: datos.areaResponsable ?? null,
+    areasResponsables: datos.areasResponsables ?? [],
+    areaResponsable: datos.areasResponsables?.length ? datos.areasResponsables.join("; ") : null,
     fechaCumplimiento: datos.fechaCumplimiento ?? null,
     observacion: anterior?.observacion ?? null,
   };
@@ -752,9 +754,9 @@ export const iniciarInforme = async (cicloId: string): Promise<InformeDetalle> =
         const vencidas = r.metas.filter((m) => m.fechaCompromiso && m.fechaCompromiso <= periodo.fechaCorte && m.porcentajeEsperado !== null);
         return {
           recomendacionId: r.id, numero: r.numero, categoria: r.categoria, indicador: r.indicador, recomendacion: r.descripcion, fechaCumplimiento: r.fechaCumplimiento,
-          metas: r.metas.map((m) => ({ descripcion: m.descripcion, fechaCompromiso: m.fechaCompromiso, porcentajeEsperado: m.porcentajeEsperado })),
+          metas: r.metas.map((m, i) => ({ id: m.id ?? `${r.id}-meta-${i + 1}`, descripcion: m.descripcion, fechaCompromiso: m.fechaCompromiso, porcentajeEsperado: m.porcentajeEsperado, porcentaje: null, peso: pesosDeMetas(r.metas)[i] ?? 0 })),
           esperadoAlCorte: vencidas.length ? Math.max(...vencidas.map((m) => m.porcentajeEsperado as number)) : null,
-          porcentaje: null, observaciones: null, evidenciaObligatoria: false, observacionRevision: null, evidencias: [],
+          porcentaje: null, calculadoPorMetas: r.metas.length > 0, observaciones: null, evidenciaObligatoria: false, observacionRevision: null, evidencias: [],
         };
       }),
     };
@@ -763,12 +765,25 @@ export const iniciarInforme = async (cicloId: string): Promise<InformeDetalle> =
   return clonar(miInformeDemo);
 };
 
+/** D26 · POST /ciclos/:cicloId/informes/seguimiento · otro informe del semestre solo con las recomendaciones pendientes. */
+export const iniciarInformeSeguimiento = async (cicloId: string): Promise<InformeDetalle> => {
+  if (!USE_MOCKS) return request<InformeDetalle>(`/ciclos/${cicloId}/informes/seguimiento`, { method: "POST" });
+  await esperar();
+  throw new ApiError(409, "Los informes de seguimiento no están disponibles en el modo de demostración.");
+};
+
 /** PUT /informes/:id/avances/:recomendacionId · % entero de 0 a 100 y observaciones. */
 export const guardarAvance = async (id: string, recomendacionId: string, datos: AvancePayload): Promise<InformeDetalle> => {
   if (!USE_MOCKS) return request<InformeDetalle>(`/informes/${id}/avances/${recomendacionId}`, { method: "PUT", body: JSON.stringify(datos) });
   await esperar(200);
   const a = avanceDemo(recomendacionId);
-  a.porcentaje = datos.porcentaje;
+  if (a.metas.length) {
+    if (!datos.metas || datos.metas.length !== a.metas.length) throw new ApiError(400, `Captura el % de avance de cada meta de la recomendación ${a.numero} (entero de 0 a 100).`);
+    a.metas = a.metas.map((m) => ({ ...m, porcentaje: datos.metas?.find((x) => x.metaId === m.id)?.porcentaje ?? 0 }));
+    a.porcentaje = avanceTotalPorMetas(a.metas, a.metas.map((m) => m.porcentaje ?? 0));
+  } else {
+    a.porcentaje = datos.porcentaje ?? 0;
+  }
   a.observaciones = datos.observaciones?.trim() || null;
   recalcularDemo(editableDemo());
   return clonar(editableDemo());
