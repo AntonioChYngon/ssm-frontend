@@ -8,11 +8,12 @@ import { ConfirmModal } from "@/components/ui/Interactive";
 import { DescargasPlan } from "@/components/planes/DescargasPlan";
 import { HistorialRevisiones } from "@/components/planes/RevisionHistory";
 import { SemaforoChip } from "@/components/semaforo/Semaforo";
+import { SelectorAreas } from "@/components/planes/SelectorAreas";
+import { areasDe } from "@/lib/areas";
 import { eliminarRecomendacion, enviarPlan, guardarRecomendacion, obtenerCatalogos, obtenerMiPlan, usaMocks } from "@/lib/api";
 import { ESTADO_PLAN_BADGE, type ItemCatalogo, type MetaPayload, type MiPlan, type PlanDetalle, type RecomendacionPayload, type RecomendacionPlan } from "@/lib/types";
 
 const SIN_CATEGORIA = "Selecciona una categoría";
-const SIN_AREA = "Selecciona un área responsable";
 
 /** Fila de meta del formulario: fecha y % opcionales en el borrador (HU-04/HU-12). */
 type FilaMeta = { descripcion: string; fecha: string; porcentaje: string };
@@ -23,7 +24,7 @@ type Formulario = {
   descripcion: string;
   acciones: string;
   metas: FilaMeta[];
-  areaResponsable: string;
+  areasResponsables: string[];
   fechaCumplimiento: string;
 };
 
@@ -31,7 +32,7 @@ type Campo = keyof Formulario;
 type Errores = Partial<Record<Campo, string>>;
 
 const META_VACIA: FilaMeta = { descripcion: "", fecha: "", porcentaje: "" };
-const VACIO: Formulario = { categoriaId: "", indicador: "", descripcion: "", acciones: "", metas: [META_VACIA], areaResponsable: "", fechaCumplimiento: "" };
+const VACIO: Formulario = { categoriaId: "", indicador: "", descripcion: "", acciones: "", metas: [META_VACIA], areasResponsables: [], fechaCumplimiento: "" };
 
 const claveTexto = (texto: string) => texto.trim().replace(/\s+/g, " ").toLowerCase();
 
@@ -55,21 +56,21 @@ const desdeRecomendacion = (r: RecomendacionPlan): Formulario => ({
   metas: r.metas.length
     ? r.metas.map((m) => ({ descripcion: m.descripcion, fecha: m.fechaCompromiso ?? "", porcentaje: m.porcentajeEsperado === null ? "" : String(m.porcentajeEsperado) }))
     : [META_VACIA],
-  areaResponsable: r.areaResponsable ?? "",
+  areasResponsables: areasDe(r),
   fechaCumplimiento: r.fechaCumplimiento ?? "",
 });
 
 const metasLimpias = (metas: FilaMeta[]) => metas.filter((m) => m.descripcion.trim());
 
 const tieneContenido = (f: Formulario) =>
-  Boolean(f.categoriaId || f.indicador.trim() || f.descripcion.trim() || f.acciones.trim() || metasLimpias(f.metas).length || f.areaResponsable.trim() || f.fechaCumplimiento);
+  Boolean(f.categoriaId || f.indicador.trim() || f.descripcion.trim() || f.acciones.trim() || metasLimpias(f.metas).length || f.areasResponsables.length || f.fechaCumplimiento);
 
 const estaCompleta = (r: RecomendacionPlan) =>
   r.acciones.length > 0 &&
   r.metas.length > 0 &&
   r.metas.some((m) => m.fechaCompromiso && m.porcentajeEsperado !== null) &&
   r.metas.every((m) => esMedible(m.descripcion)) &&
-  Boolean(r.areaResponsable?.trim()) &&
+  areasDe(r).length > 0 &&
   Boolean(r.fechaCumplimiento);
 
 /** Revisa fecha y % de cada meta como el backend: van juntos, % de 1 a 99, antes de la fecha de cumplimiento y en orden. */
@@ -105,7 +106,11 @@ const validar = (f: Formulario, completo: boolean, vigencia: { inicio: string; f
   if (completo) {
     if (!f.acciones.trim()) e.acciones = "Escribe las acciones para atender la recomendación.";
     if (!metasLimpias(f.metas).length) e.metas = "Agrega al menos una meta.";
-    if (!areas.some((area) => area.nombre === f.areaResponsable)) e.areaResponsable = "Selecciona un área responsable del catálogo.";
+    if (!f.areasResponsables.length) e.areasResponsables = "Elige al menos un área responsable.";
+  }
+  const fuera = f.areasResponsables.filter((a) => !areas.some((area) => area.nombre === a));
+  if (areas.length && fuera.length) e.areasResponsables = `Estas áreas ya no están en el catálogo; quítalas: ${fuera.join(", ")}.`;
+  if (completo) {
     if (!f.fechaCumplimiento) e.fechaCumplimiento = "Elige la fecha de cumplimiento.";
   }
   return e;
@@ -121,7 +126,7 @@ const aPayload = (f: Formulario): RecomendacionPayload => ({
     fechaCompromiso: m.fecha || null,
     porcentajeEsperado: m.porcentaje.trim() ? Number(m.porcentaje) : null,
   })),
-  areaResponsable: f.areaResponsable.trim() || undefined,
+  areasResponsables: f.areasResponsables,
   fechaCumplimiento: f.fechaCumplimiento || undefined,
 });
 
@@ -137,7 +142,7 @@ const imprimirReporteDemo = (plan: PlanDetalle) => {
     String(r.numero), r.categoria, r.indicador, r.descripcion,
     r.acciones.join("\n") || "—",
     r.metas.map((m) => `${m.descripcion}${m.fechaCompromiso ? ` · ${m.fechaCompromiso}` : ""}${m.porcentajeEsperado === null ? "" : ` · ${m.porcentajeEsperado}%`}`).join("\n") || "—",
-    r.areaResponsable ?? "—", r.fechaCumplimiento ?? "—",
+    areasDe(r).join("\n") || "—", r.fechaCumplimiento ?? "—",
   ]);
   popup.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Plan de Mejora Continua</title><style>
     @page{size:landscape;margin:12mm}body{font:12px Arial,sans-serif;color:#243444}h1{color:#073766;margin:0 0 6px}p{margin:4px 0 16px}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #bfcbd5;padding:6px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#073766;color:#fff}tr{break-inside:avoid}thead{display:table-header-group}
@@ -369,10 +374,10 @@ const CapturaPlanPage = () => {
             </div>
           </fieldset>
 
-          <SelectField label="Área responsable *" options={[SIN_AREA, ...areas.map((a) => a.nombre)]}
-            value={form.areaResponsable || SIN_AREA}
-            onChange={(e) => cambiar("areaResponsable", e.target.value === SIN_AREA ? "" : e.target.value)}
-            error={errores.areaResponsable} help={areas.length ? undefined : "No hay áreas activas en el catálogo."} />
+          <SelectorAreas label="Áreas responsables *" opciones={areas.map((a) => a.nombre)}
+            valor={form.areasResponsables}
+            onChange={(lista) => cambiar("areasResponsables", lista)}
+            error={errores.areasResponsables} help={areas.length ? undefined : "No hay áreas activas en el catálogo."} />
           <div style={{ maxWidth: 320 }}>
             <TextField label="Fecha de cumplimiento *" icon="calendario" type="date" min={vigencia.inicio} max={vigencia.fin}
               value={form.fechaCumplimiento} onChange={(e) => cambiar("fechaCumplimiento", e.target.value)} error={errores.fechaCumplimiento} />
@@ -421,7 +426,7 @@ const CapturaPlanPage = () => {
                 ),
               },
               { header: "Metas", width: 110, render: (r) => { const conFecha = r.metas.filter((m) => m.fechaCompromiso && m.porcentajeEsperado !== null).length; return <span>{r.metas.length}<span className="t-small t-muted"> · {conFecha} con fecha</span></span>; } },
-              { header: "Área responsable", width: 180, render: (r) => r.areaResponsable ?? "—" },
+              { header: "Áreas responsables", width: 200, render: (r) => (areasDe(r).length ? areasDe(r).map((a) => <div key={a}>{a}</div>) : "—") },
               { header: "Fecha de cumplimiento", width: 130, render: (r) => fechaLegible(r.fechaCumplimiento) },
               // D19: con el plan validado ya no importa si la captura está completa, sino el riesgo de cada recomendación.
               plan?.estado === "APROBADO"

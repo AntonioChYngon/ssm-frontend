@@ -86,6 +86,9 @@ export type RecomendacionPlan = {
   /** Acciones para atender la recomendación */
   acciones: string[];
   metas: MetaPlan[];
+  /** D24: áreas en el orden elegido. Opcional: el modo demostración usa solo areaResponsable. */
+  areasResponsables?: string[];
+  /** Las mismas áreas unidas con "; ". */
   areaResponsable: string | null;
   /** AAAA-MM-DD */
   fechaCumplimiento: string | null;
@@ -182,6 +185,12 @@ export type InformeResumen = {
   ciclo: string;
   /** Semestre: "2027-1". */
   periodo: string;
+  /** D26: 1 = informe del semestre; 2, 3… = informes de seguimiento (opcional en el modo demostración). */
+  numero?: number;
+  /** "2027-1" o "2027-1 · Seguimiento 2". */
+  titulo?: string;
+  /** D26: true en los informes de seguimiento (solo traen las recomendaciones pendientes). */
+  soloPendientes?: boolean;
   fechaInicio: string;
   fechaFin: string;
   fechaCorte: string;
@@ -211,7 +220,16 @@ export type EvidenciaInforme = {
   cargadaEn: string;
 };
 
-export type MetaInforme = { descripcion: string; fechaCompromiso: string | null; porcentajeEsperado: number | null };
+export type MetaInforme = {
+  id: string;
+  descripcion: string;
+  fechaCompromiso: string | null;
+  porcentajeEsperado: number | null;
+  /** D25: % de avance de la meta en este informe (null = sin capturar). */
+  porcentaje: number | null;
+  /** D25: cuánto pesa en el avance total (los pesos de una recomendación suman 100). */
+  peso: number;
+};
 
 export type AvanceDetalle = {
   recomendacionId: string;
@@ -223,8 +241,10 @@ export type AvanceDetalle = {
   metas: MetaInforme[];
   /** Mayor % esperado de las metas que vencen hasta el corte (null si ninguna). */
   esperadoAlCorte: number | null;
-  /** null = aún no se captura. */
+  /** null = aún no se captura. Con metas lo calcula el sistema (D25). */
   porcentaje: number | null;
+  /** D25: true si la recomendación tiene metas: se captura el % de cada meta y el total se calcula. */
+  calculadoPorMetas: boolean;
   observaciones: string | null;
   /** true al 100 %: necesita al menos una evidencia para enviar. */
   evidenciaObligatoria: boolean;
@@ -256,14 +276,17 @@ export type MiInforme = {
   periodo: PeriodoActual | null;
   /** Sin plan aprobado no se puede iniciar el informe. */
   planAprobado: boolean;
-  /** Informe del semestre en curso (null si aún no se inicia). */
+  /** Informe más reciente del semestre en curso: el del semestre o su último de seguimiento (null si aún no se inicia). */
   informe: InformeDetalle | null;
-  /** Semestres anteriores del mismo ciclo, del más reciente al más antiguo. */
+  /** Los demás informes del ciclo (también los anteriores del mismo semestre), del más reciente al más antiguo. */
   anteriores: InformeResumen[];
+  /** D26: si ya se puede iniciar un informe de seguimiento de las recomendaciones pendientes. */
+  seguimiento?: { disponible: boolean; pendientes: number; motivo: string | null };
 };
 
 /** HU-07 · PUT /informes/:id/avances/:recomendacionId */
-export type AvancePayload = { porcentaje: number; observaciones?: string };
+/** D25: con metas se manda el % de cada una (el total lo calcula el sistema); sin metas, el total. */
+export type AvancePayload = { porcentaje?: number; metas?: Array<{ metaId: string; porcentaje: number }>; observaciones?: string };
 /** HU-07 · POST /informes/:id/avances/:recomendacionId/enlaces */
 export type EnlacePayload = { url: string; nombre?: string };
 
@@ -423,8 +446,8 @@ export type RecomendacionPayload = {
   acciones?: string[];
   /** HU-04/HU-12: fecha y % se pueden capturar aquí o después en Metas (null = sin configurar). */
   metas?: MetaPayload[];
-  /** Texto abierto */
-  areaResponsable?: string;
+  /** D24: una o varias áreas del catálogo (máximo 10). */
+  areasResponsables?: string[];
   /** AAAA-MM-DD, dentro de la vigencia del ciclo */
   fechaCumplimiento?: string;
 };

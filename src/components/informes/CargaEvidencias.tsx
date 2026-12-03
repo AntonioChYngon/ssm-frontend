@@ -122,7 +122,7 @@ export const CargaEvidencias = ({ informeId, avance, aplicar, alConflicto }: Pro
         />
         <Button variant="contorno" icon="subir" onClick={() => input.current?.click()}>Subir archivo</Button>
         <Button variant="texto" icon="archivo" onClick={() => setConEnlace((v) => !v)} aria-expanded={conEnlace}>Agregar enlace</Button>
-        <span className="t-small t-muted">PDF, Word, Excel o PowerPoint, hasta {MB_EVIDENCIA} MB. Se guardan como PDF.</span>
+        <span className="t-small t-muted">PDF, Word, Excel, PowerPoint o fotos JPG, hasta {MB_EVIDENCIA} MB. Se guardan como PDF.</span>
       </div>
 
       {cola.length > 0 && (

@@ -13,13 +13,13 @@ import { Button, IconButton, LinkButton } from "@/components/ui/Button";
 import { DescargasInforme } from "@/components/informes/DescargasInforme";
 import { Alert, Badge, Card, DataTable, EmptyState, PageTitle } from "@/components/ui/Display";
 import { ConfirmModal } from "@/components/ui/Interactive";
-import { ApiError, enviarInforme, guardarAvance, iniciarInforme, obtenerInforme, quitarEvidenciaInforme } from "@/lib/api";
-import { fechaHoraLegible, fechaLegible } from "@/lib/reglas-informe";
+import { ApiError, enviarInforme, guardarAvance, iniciarInforme, iniciarInformeSeguimiento, obtenerInforme, quitarEvidenciaInforme } from "@/lib/api";
+import { fechaHoraLegible, fechaLegible, tituloInforme } from "@/lib/reglas-informe";
 import { ESTADO_INFORME_BADGE, type InformeDetalle, type InformeResumen } from "@/lib/types";
 
 const MENSAJE_BLOQUEO = {
   EN_REVISION: "Tu informe está en revisión. La Administración te avisará si lo valida o te lo devuelve con observaciones.",
-  APROBADO: "Tu informe fue validado. Ya no se puede modificar; si hace falta un cambio, la Administración debe reabrirlo.",
+  APROBADO: "Tu informe fue validado. Ya no se puede modificar; si hace falta un cambio, la Administración debe reabrirlo. Si alguna recomendación sigue pendiente, puedes seguir reportando su avance con un informe de seguimiento.",
 } as const;
 
 /** Lo que falta para enviar, igual que la regla del backend (solo para orientar; el servidor vuelve a revisar). */
@@ -38,7 +38,7 @@ const InformeAnterior = ({ resumen, alCerrar }: { resumen: InformeResumen; alCer
     obtenerInforme(resumen.id).then(setInforme).catch((e) => setError(e instanceof ApiError ? e.message : "No pudimos abrir el informe."));
   }, [resumen.id]);
   return (
-    <Card title={`Informe ${resumen.periodo}`} subtitle={`${ESTADO_INFORME_BADGE[resumen.estado]} · corte al ${fechaLegible(resumen.fechaCorte)}`} actions={<IconButton icon="cerrar" label="Cerrar informe anterior" onClick={alCerrar} />}>
+    <Card title={`Informe ${tituloInforme(resumen)}`} subtitle={`${ESTADO_INFORME_BADGE[resumen.estado]} · corte al ${fechaLegible(resumen.fechaCorte)}`} actions={<IconButton icon="cerrar" label="Cerrar informe anterior" onClick={alCerrar} />}>
       {error && <Alert tipo="error">{error}</Alert>}
       {!informe && !error && <p className="t-muted">Cargando…</p>}
       {informe && <TablaAvances avances={informe.avances} mostrarObservacionRevision={informe.estado === "DEVUELTO"} />}
@@ -84,7 +84,7 @@ const InformeLicenciaturaPage = () => {
   }
   if (cargando || !mio) return <p className="t-muted">Cargando informe…</p>;
 
-  const { ciclo, periodo, planAprobado, informe, anteriores } = mio;
+  const { ciclo, periodo, planAprobado, informe, anteriores, seguimiento } = mio;
   const editable = Boolean(informe?.editable);
   const pendientesEnvio = informe ? faltantes(informe) : [];
   const devuelto = informe?.estado === "DEVUELTO" ? informe.ultimaRevision : null;
@@ -92,6 +92,13 @@ const InformeLicenciaturaPage = () => {
   const iniciar = async () => {
     setExito(null);
     if (await ejecutar(() => iniciarInforme(ciclo.id))) setExito(`Informe ${periodo?.nombre ?? ""} iniciado. Captura el avance de cada recomendación.`);
+  };
+
+  const iniciarSeguimiento = async () => {
+    setExito(null);
+    if (await ejecutar(() => iniciarInformeSeguimiento(ciclo.id))) {
+      setExito("Informe de seguimiento iniciado con tus recomendaciones pendientes. Actualiza el avance de las que progresaron y envíalo a revisión.");
+    }
   };
 
   const enviar = async () => {
@@ -105,7 +112,7 @@ const InformeLicenciaturaPage = () => {
     <>
       <PageTitle
         crumbs={[{ label: "Inicio", href: "/licenciatura/dashboard" }, { label: "Informe de seguimiento" }]}
-        title={informe ? `Informe de seguimiento ${informe.periodo}` : "Informe de seguimiento"}
+        title={informe ? `Informe de seguimiento ${tituloInforme(informe)}` : "Informe de seguimiento"}
         subtitle={`Lic. en ${ciclo.licenciatura} · ${ciclo.organismo} · Ciclo ${ciclo.nombre}${periodo ? ` · Semestre ${periodo.nombre} (corte al ${fechaLegible(periodo.fechaCorte)})` : ""}`}
         actions={informe ? (
           <>
@@ -145,6 +152,23 @@ const InformeLicenciaturaPage = () => {
         <>
           {informe.bloqueo === "EN_REVISION" && <Alert tipo="info">{MENSAJE_BLOQUEO.EN_REVISION}</Alert>}
           {informe.bloqueo === "APROBADO" && <Alert tipo="exito">{MENSAJE_BLOQUEO.APROBADO}</Alert>}
+          {informe.soloPendientes && (
+            <Alert tipo="info">
+              Este es un informe de seguimiento: solo incluye las {informe.recomendaciones} recomendación(es) que seguían por debajo de 100 %.
+              Empieza con su último avance; actualiza las que progresaron, agrega sus evidencias y envíalo a revisión.
+            </Alert>
+          )}
+          {informe.estado === "APROBADO" && ciclo.activo && seguimiento && (
+            seguimiento.disponible ? (
+              <Card title="¿Tus recomendaciones siguen avanzando?" subtitle={`Tienes ${seguimiento.pendientes} recomendación(es) por debajo de 100 %.`}>
+                <p style={{ margin: 0 }}>
+                  Puedes iniciar un informe de seguimiento para reportar su nuevo avance en este mismo semestre, sin pedir a la Unidad de Planeación que reabra el informe.
+                  Solo incluirá las recomendaciones pendientes.
+                </p>
+                <div><Button icon="mas" disabled={ocupado} onClick={() => void iniciarSeguimiento()}>Iniciar informe de seguimiento</Button></div>
+              </Card>
+            ) : seguimiento.motivo ? <Alert tipo="info">{seguimiento.motivo}</Alert> : null
+          )}
           {devuelto && (
             <Alert tipo="advertencia">
               La Administración te devolvió el informe ({devuelto.fecha}).{devuelto.comentario ? ` Motivo: ${devuelto.comentario}.` : ""} Atiende las observaciones marcadas en cada recomendación y vuelve a enviarlo.
@@ -162,7 +186,7 @@ const InformeLicenciaturaPage = () => {
                     avance={a}
                     ocupado={ocupado}
                     alCambiar={(sucio) => marcar(a.recomendacionId, sucio)}
-                    guardar={(porcentaje, observaciones) => ejecutar(() => guardarAvance(informe.id, a.recomendacionId, { porcentaje, observaciones }))}
+                    guardar={(datos) => ejecutar(() => guardarAvance(informe.id, a.recomendacionId, datos))}
                   />
                 ) : undefined}
                 accionesEvidencia={editable ? (_a, e) => (
@@ -195,13 +219,13 @@ const InformeLicenciaturaPage = () => {
       )}
 
       {anteriores.length > 0 && (
-        <Card title="Semestres anteriores">
+        <Card title="Informes anteriores">
           <DataTable<InformeResumen>
-            caption="Informes de semestres anteriores"
+            caption="Informes anteriores"
             rows={anteriores}
             rowKey={(i) => i.id}
             columns={[
-              { header: "Semestre", width: 110, render: (i) => i.periodo },
+              { header: "Informe", width: 200, render: (i) => tituloInforme(i) },
               { header: "Corte", width: 120, render: (i) => fechaLegible(i.fechaCorte) },
               { header: "Estado", width: 140, render: (i) => <Badge estado={ESTADO_INFORME_BADGE[i.estado]} /> },
               { header: "Evidencias", width: 110, render: (i) => i.evidencias },

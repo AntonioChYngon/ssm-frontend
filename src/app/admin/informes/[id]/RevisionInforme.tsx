@@ -13,7 +13,7 @@ import { Alert, Badge, Card, EmptyState, PageTitle } from "@/components/ui/Displ
 import { TextAreaField } from "@/components/ui/Field";
 import { ConfirmModal } from "@/components/ui/Interactive";
 import { devolverInforme, reabrirInforme, validarInforme } from "@/lib/api";
-import { fechaHoraLegible, fechaLegible } from "@/lib/reglas-informe";
+import { fechaHoraLegible, fechaLegible, tituloInforme } from "@/lib/reglas-informe";
 import { ESTADO_INFORME_BADGE, type InformeDetalle } from "@/lib/types";
 
 type Accion = "validar" | "devolver" | "reabrir";
@@ -82,7 +82,7 @@ export const RevisionInforme = ({ id }: { id: string }) => {
   const textoModal: Record<Accion, { titulo: string; mensaje: string; boton: string }> = {
     validar: {
       titulo: "¿Validar este informe de seguimiento?",
-      mensaje: `El informe ${informe.periodo} de ${informe.licenciatura} quedará aprobado y bloqueado para la coordinación. Se le avisará por correo y en la aplicación.`,
+      mensaje: `El informe ${tituloInforme(informe)} de ${informe.licenciatura} quedará aprobado y bloqueado para la coordinación. Se le avisará por correo y en la aplicación.`,
       boton: "Sí, validar informe",
     },
     devolver: {
@@ -100,8 +100,8 @@ export const RevisionInforme = ({ id }: { id: string }) => {
   return (
     <>
       <PageTitle
-        crumbs={[{ label: "Inicio", href: "/admin/dashboard" }, { label: "Informes de seguimiento", href: "/admin/informes" }, { label: `${informe.licenciatura} · ${informe.periodo}` }]}
-        title={`Informe de seguimiento ${informe.periodo} · Lic. en ${informe.licenciatura}`}
+        crumbs={[{ label: "Inicio", href: "/admin/dashboard" }, { label: "Informes de seguimiento", href: "/admin/informes" }, { label: `${informe.licenciatura} · ${tituloInforme(informe)}` }]}
+        title={`Informe de seguimiento ${tituloInforme(informe)} · Lic. en ${informe.licenciatura}`}
         subtitle={`Organismo: ${informe.organismo} · Ciclo ${informe.ciclo} · Corte al ${fechaLegible(informe.fechaCorte)}`}
         actions={
           <>
