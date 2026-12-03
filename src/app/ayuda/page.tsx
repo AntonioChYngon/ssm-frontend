@@ -69,9 +69,9 @@ const AyudaPage = () => {
         <nav className="card side-340 ayuda-indice" aria-label="Índice del manual">
           <div className="t-medium" style={{ padding: "4px 12px 8px" }}>Índice</div>
           {secciones.map((s, i) => (
-            <a key={s.id} href={`#${s.id}`} className="sidebar__item">{i + 1}. {s.titulo}</a>
+            <a key={s.id} href={`#${s.id}`} className="ayuda-indice__item">{i + 1}. {s.titulo}</a>
           ))}
-          <a href="#videotutoriales" className="sidebar__item"><Icon name="video" size={18} />Videotutoriales</a>
+          <a href="#videotutoriales" className="ayuda-indice__item"><Icon name="video" size={18} />Videotutoriales</a>
         </nav>
 
         <div className="stack grow" style={{ gap: 24, minWidth: 0 }}>

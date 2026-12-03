@@ -340,6 +340,10 @@ img { max-width: 100%; }
 
 /* HU-19 · Centro de ayuda */
 .ayuda-indice { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; padding: 12px; }
+/* El índice está sobre fondo blanco: no usa .sidebar__item (texto blanco del menú lateral azul). */
+.ayuda-indice__item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: 8px; color: var(--color-text); text-decoration: none; font-weight: 500; }
+.ayuda-indice__item:hover { background: var(--color-primary-tint); color: var(--color-primary); }
+.ayuda-indice__item:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
 .ayuda-seccion { scroll-margin-top: 96px; }
 .ayuda-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .ayuda-video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; background: var(--color-gray-50); }
